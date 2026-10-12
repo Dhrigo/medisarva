@@ -155,6 +155,50 @@ final class RL4bTest extends TestCase
         $this->assertSame(3, $barisA09['mengunjungi']);
     }
 
+    public function test_rl4a_hanya_menghitung_kunjungan_inap_final(): void
+    {
+        // Dua kunjungan inap dengan tanggal pulang bulan ini (L & P), plus
+        // satu rawat jalan yang tidak boleh terbilang di RL 4a.
+        foreach ([
+            ['nomor' => 'REG-IN1', 'jenis' => 'rawat inap', 'gender' => 'L'],
+            ['nomor' => 'REG-IN2', 'jenis' => 'rawat inap', 'gender' => 'P'],
+        ] as $dua) {
+            $pasien = Pasien::create([
+                'uuid' => (string) Str::uuid(),
+                'no_rm' => 'RM-'.Str::upper(Str::random(8)),
+                'nama' => 'Inap '.$dua['nomor'],
+                'kewarganegaraan' => 'WNI',
+                'jenis_kelamin' => $dua['gender'],
+            ]);
+
+            Pendaftaran::create([
+                'pasien_id' => $pasien->id,
+                'nomor_rm' => $pasien->no_rm,
+                'nomor_register' => $dua['nomor'],
+                'tanggal_kujungan' => now()->setDay(3)->toDateTimeString(),
+                'tanggal_pulang' => now()->setDay(6)->toDateTimeString(),
+                'jenis_kunjungan' => $dua['jenis'],
+                'poli_id' => 1,
+                'dokter_id' => 1,
+                'Penjamin' => '-',
+                'final_hasil' => true,
+            ]);
+            $this->icd($dua['nomor'], 'A09');
+        }
+
+        $rawatJalan = $this->kunjungan('REG-RJ');
+        $rawatJalan->update(['jenis_kunjungan' => 'rawat jalan', 'tanggal_pulang' => now()->setDay(8)]);
+        $this->icd('REG-RJ', 'A09');
+
+        $lap = (new LayananRLKemkes)->rl4a((int) now()->format('Y'), (int) now()->format('m'));
+        $barisA09 = collect($lap['baris'])->firstWhere('nomor_daftar', '005');
+
+        $this->assertSame(1, $barisA09['keluar_l']);
+        $this->assertSame(1, $barisA09['keluar_p']);
+        $this->assertSame(2, $barisA09['keluar_jml']);
+        $this->assertSame(0, $barisA09['mati'], 'Dergol kematian belum siap; tetap nol.');
+    }
+
     public function test_kunjungan_bulan_lain_diluar_laporan(): void
     {
         $pasien = Pasien::create([

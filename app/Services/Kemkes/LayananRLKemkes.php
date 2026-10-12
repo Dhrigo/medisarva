@@ -105,6 +105,96 @@ final class LayananRLKemkes
     }
 
     /**
+     * RL 4a: pasien keluar rawat inap per daftar terperinci.
+     *
+     * Sumber: kunjungan inap = `jenis_kunjungan` mengandung 'inap' (atau
+     * ber-hasil rawat inap ruangan) dan sudah final. `tanggal_pulang` dipakai
+     * sebagai momen keluar.
+     *
+     * Kejujuran versi pertama: kolom kematian (`hidup_mati_l/p`, `jumlah_
+     * pasien_keluar_mati`) diisi 0 — kematian belum ternaung di Apps (belum
+     * ada domain kematian), tapi barisnya tetap masuk berkas.
+     *
+     * @return array{tahun: int, bulan: int, baris: list<array{nomor_daftar: string, deskripsi: string, keluar_l: int, keluar_p: int, keluar_jml: int, mati: int}>, tidak_terpetakan: int}
+     */
+    public function rl4a(int $tahun, int $bulan): array
+    {
+        $awal = sprintf('%04d-%02d-01', $tahun, $bulan);
+        $akhir = date('Y-m-t 23:59:59', strtotime($awal));
+
+        $barisInap = DB::table('pelayanan_soap_dokter_icds as s')
+            ->join('pendaftarans as p', 'p.nomor_register', '=', 's.no_rawat')
+            ->join('pasiens as ps', 'ps.id', '=', 'p.pasien_id')
+            ->where('p.tanggal_pulang', '>=', $awal)
+            ->where('p.tanggal_pulang', '<=', $akhir)
+            ->where('p.final_hasil', true)
+            ->whereNotNull('s.kode_icd10')
+            ->where(fn ($q) => $q
+                ->where('p.jenis_kunjungan', 'like', '%inap%')
+                ->orWhere('p.jenis_kunjungan', 'like', '%rawat inap%'))
+            ->orderBy('p.tanggal_pulang')
+            ->get(['s.no_rawat', 's.kode_icd10', 'p.pasien_id', 'ps.jenis_kelamin']);
+
+        $tagih = [];
+        $terlihat = [];
+
+        foreach ($barisInap as $baris) {
+            $kode = $this->normalisasi((string) $baris->kode_icd10);
+
+            if ($kode === null) {
+                continue;
+            }
+
+            $golongan = $this->golongan($kode);
+
+            if (empty($golongan)) {
+                $tagih['__laplepas__'] ??= ['nomor' => '', 'deskripsi' => 'tidak terpetakan',
+                    'keluar_l' => 0, 'keluar_p' => 0, 'mengunjungi' => []];
+                $tagih['__laplepas__']['mengunjungi'][] = $baris->no_rawat;
+
+                continue;
+            }
+
+            foreach ($golongan as $identitas => $info) {
+                $tagih[$identitas] ??= [
+                    'nomor' => $info['nomor'],
+                    'deskripsi' => $info['deskripsi'],
+                    'pasien_baru' => [],
+                    'mengunjungi' => [],
+                ];
+
+                $kunciPasien = 'pasien:'.$baris->pasien_id;
+
+                if (! isset($tagih[$identitas]['pasien_baru'][$kunciPasien])) {
+                    $tagih[$identitas]['pasien_baru'][$kunciPasien] = (string) ($baris->jenis_kelamin ?? '');
+                }
+
+                $tagih[$identitas]['mengunjungi'][] = $baris->no_rawat;
+            }
+        }
+
+        $barisKeluar = [];
+
+        foreach ($tagih as $data) {
+            $barisKeluar[] = [
+                'nomor_daftar' => $data['nomor'],
+                'deskripsi' => $data['deskripsi'],
+                'keluar_l' => count(array_filter($data['pasien_baru'], fn (string $g): bool => strtoupper($g) === 'L')),
+                'keluar_p' => count(array_filter($data['pasien_baru'], fn (string $g): bool => strtoupper($g) === 'P')),
+                'keluar_jml' => count(array_unique($data['mengunjungi'])),
+                'mati' => 0, // domain kematian belum yang seluruhnya.
+            ];
+        }
+
+        return [
+            'tahun' => $tahun,
+            'bulan' => $bulan,
+            'baris' => array_values($barisKeluar),
+            'tidak_terpetakan' => $this->tidakTerpetakan($tagih),
+        ];
+    }
+
+    /**
      * Jumlah kunjungan yang tidak masuk mana-mana golongan.
      *
      * @param  array<string, array<string, mixed>>  $tally
