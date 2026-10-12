@@ -26,3 +26,6 @@ yarn-error.log
 
 # Dokumen kanggo internal pekerjaan (analisis, rencana) — tidak diunggah
 /docs
+
+# Katalog resmi besar — hanya lokal, diimpor via artisan
+/storage/app/katalog
