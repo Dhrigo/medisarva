@@ -65,7 +65,11 @@ build-assets:
 deploy-vps:
   stage: deploy
   tags: [vps-demo]
-  needs: [build-vendor, build-assets]
+  # optional: pipeline API/web bisa deploy ulang tanpa rebuild bila artifact
+  # masih tersedia (atau fallback composer install di bawah).
+  needs:
+    - { job: build-vendor, artifacts: true, optional: true }
+    - { job: build-assets, artifacts: true, optional: true }
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web" && $DEPLOY_HOST != null'
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $DEPLOY_HOST != null'
@@ -82,8 +86,10 @@ deploy-vps:
       fi
   script:
     - test -n "$DEPLOY_HOST" || (echo "Isi variabel DEPLOY_HOST/DEPLOY_PATH dulu."; exit 1)
-    - unzip -qo vendor.zip -d vendor
-    - unzip -qo aset.zip -d public
+    - test -f vendor.zip && unzip -qo vendor.zip -d vendor || echo "tanpa artifact vendor.zip"
+    - test -f aset.zip && unzip -qo aset.zip -d public || echo "tanpa artifact aset.zip"
+    - test -d vendor || composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+    - test -d public/build || { npm ci --no-audit --no-fund --legacy-peer-deps && npm run build; }
     - |
       if [ "$DEPLOY_HOST" = "local" ]; then
         rsync -az --delete --exclude ".git*" --exclude ".env" --exclude "storage/*" --exclude "node_modules" --exclude ".opencode" . "$DEPLOY_PATH/"
