@@ -9,6 +9,7 @@ use App\Models\Lab\LabHasil;
 use App\Models\Lab\LabOrder;
 use App\Models\Lab\LabOrderItem;
 use App\Models\Lab\LabParameter;
+use App\Models\Master\GroupLab\GroupLab;
 use App\Models\Module\Pemdaftaran\Pendaftaran;
 use App\Models\Module\SDM\Dokter;
 use App\Services\Lab\LayananOrderLab;
@@ -71,6 +72,15 @@ class Laboratorium_Controller extends Controller
             'parameters' => LabParameter::where('aktif', true)
                 ->orderBy('urutan')
                 ->get(['id', 'kode', 'nama', 'satuan', 'numerik']),
+            // Group laboratorium (master): paket parameter CBC/kimia dsb. untuk
+            // pemilihan cerdas di form order — klik sekali memilih seluruh
+            // parameter di dalamnya.
+            'group_lab' => GroupLab::query()
+                ->with(['items' => function ($q) {
+                    $q->orderBy('urutan')->with('parameter:id,kode,nama,satuan');
+                }])
+                ->orderBy('nama')
+                ->get(['id', 'nama']),
         ]);
     }
 

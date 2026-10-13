@@ -28,6 +28,18 @@ interface LabParameter {
 interface PageProps {
     pendaftarans: Pendaftaran[];
     parameters: LabParameter[];
+    group_lab?: GrupLab[];
+}
+
+/** Group laboratorium dari master (klik sekali memilih paket parameter). */
+interface GrupLab {
+    id: number;
+    nama: string;
+    items?: {
+        id: number;
+        urutan?: number | null;
+        parameter?: Pick<LabParameter, 'id' | 'kode' | 'nama' | 'satuan'> | null;
+    }[];
 }
 
 interface ItemBaru {
@@ -38,7 +50,7 @@ interface ItemBaru {
 }
 
 function Create() {
-    const { pendaftarans, parameters } = usePage().props as unknown as PageProps;
+    const { pendaftarans, parameters, group_lab = [] } = usePage().props as unknown as PageProps;
 
     const { data, setData, post, processing, errors } = useForm({
         pendaftaran_id: '',
@@ -53,6 +65,20 @@ function Create() {
     const tambahItem = () => {
         setData('items', [...data.items, { nama: '', bidang: '', sub_bidang: '', parameter_ids: [] }]);
         setItemAktif(data.items.length);
+    };
+
+    /** Terapkan satu group lab: centang seluruh parameter di dalamnya
+     * pada item order yang sedang aktif (itemAkiif). */
+    const terapkanGroupLab = (grupId: number | string) => {
+        const grup = group_lab.find((g) => String(g.id) === String(grupId));
+        if (!grup || itemAktif === null || !data.items[itemAktif]) return;
+        const ids = (grup.items ?? []).map((it) => it.parameter?.id).filter((x): x is number => typeof x === 'number');
+        const digabung = Array.from(new Set([...data.items[itemAktif].parameter_ids, ...ids]));
+        const items = data.items.map((item, i) => (i === itemAktif ? { ...item, parameter_ids: digabung } : item));
+        setData('items', items);
+        if (!data.items[itemAktif].nama && grup.nama) {
+            setData('items', items.map((item, i) => (i === itemAktif && !item.nama ? { ...item, nama: grup.nama } : item)));
+        }
     };
 
     const hapusItem = (index: number) => {
@@ -210,6 +236,21 @@ function Create() {
 
                             <div>
                                 <Label>Parameter yang diminta</Label>
+                                {group_lab.length > 0 && (
+                                    <div className="mt-2 flex flex-wrap gap-1">
+                                        {group_lab.map((grup) => (
+                                            <Button
+                                                key={grup.id}
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => terapkanGroupLab(grup.id)}
+                                            >
+                                                {grup.nama}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                )}
                                 <div className="mt-2 grid max-h-56 gap-2 overflow-y-auto rounded-md border p-3 md:grid-cols-2">
                                     {parameters.length === 0 && (
                                         <p className="text-sm text-muted-foreground">
