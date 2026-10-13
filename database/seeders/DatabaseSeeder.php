@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             DataMasterUmumSeeder::class,
             DataMasterMedisSeeder::class,
             ModulMedisSeeder::class,
+            AuditBundleSeeder::class,
             AkunUjiSeeder::class,
             ProvincesSeeder::class,
             CitiesSeeder::class,

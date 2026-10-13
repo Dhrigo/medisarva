@@ -591,6 +591,13 @@ const mainNavItems: MenuItem[] = [
         roles: ['Admin', 'Administrasi_master_data'],
     },
     {
+        title: 'Keselamatan Pasien',
+        roles: ['Admin', 'Perawat'],
+        children: [
+            { title: 'Audit Bundle', href: '/keamanan/audit-bundle', icon: Shield, roles: ['Admin', 'Perawat'] },
+        ],
+    },
+    {
         title: 'Integrasi (Bridging)',
         roles: ['Admin', 'Bridging'],
         children: [

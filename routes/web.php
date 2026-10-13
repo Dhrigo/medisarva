@@ -26,6 +26,7 @@ use App\Http\Controllers\Module\Gudang\Stok_Inventaris_Klinik_Controller;
 use App\Http\Controllers\Module\Gudang\Stok_Obat_Klinik_Controller;
 use App\Http\Controllers\Module\Integrasi\Jejak_Bridging_Controller;
 use App\Http\Controllers\Module\Kasir\Kasir_Controller;
+use App\Http\Controllers\Module\Keselamatan\Audit_Bundle_Controller;
 use App\Http\Controllers\Module\Laporan\Laporan_Controller;
 use App\Http\Controllers\Module\Laporan\Laporan_Gudang_Obat_Controller;
 use App\Http\Controllers\Module\Laporan\Laporan_Keuangan_Controller;
@@ -42,9 +43,9 @@ use App\Http\Controllers\Module\Master\Data\Medis\Alergi_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Htt_Pemeriksaan_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Htt_Subpemeriksaan_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Icd10_Controller;
-use App\Http\Controllers\Module\Master\Data\Medis\Icd9_Controller;
 // use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Inventaris_Controller;
 // use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Obat_Controller;
+use App\Http\Controllers\Module\Master\Data\Medis\Icd9_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Instruksi_Obat_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Jenis_Diet_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Kategori_Tindakan_Controller;
@@ -624,6 +625,11 @@ Route::middleware(['auth', 'verified'])->prefix('pelayanan')->as('pelayanan.')->
 
 // Alias tanpa prefix untuk kompatibilitas front-end lama
 Route::middleware(['auth', 'verified'])->get('/rujukan/cetak/{norawat}', [Pelayanan_Rujukan_Controller::class, 'cetakSuratRujukan']);
+
+Route::middleware(['auth', 'verified'])->prefix('keamanan')->as('keamanan.')->group(function () {
+    Route::get('/audit-bundle', [Audit_Bundle_Controller::class, 'index'])->name('audit.index');
+    Route::post('/audit-bundle', [Audit_Bundle_Controller::class, 'store'])->name('audit.store');
+});
 
 Route::middleware(['auth', 'verified', 'modul:stok_apotek'])->prefix('apotek')->as('apotek.')->group(function () {
     // Resep domain dengan gerbang keselamatan. Prefix dipisah agar tidak

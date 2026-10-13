@@ -42,6 +42,7 @@ final class PeranIzin
         'anastesi' => ['view', 'persiapan', 'pra_anastesi', 'protokol'],
         'obstetri' => ['view', 'pemeriksaan', 'kelahiran', 'persalinan', 'nifas'],
         'kipi' => ['view', 'create', 'verifikasi'],
+        'audit_keselamatan' => ['view', 'create'],
         'asuhan_keperawatan' => ['view', 'create', 'update', 'implementasi', 'verifikasi', 'indikator'],
         'settings' => ['view', 'update', 'fasilitas', 'modul', 'role', 'permission', 'audit_log'],
     ];
@@ -78,6 +79,7 @@ final class PeranIzin
             'anastesi' => ['view'],
             'obstetri' => ['*'],
             'kipi' => ['view', 'create'],
+            'audit_keselamatan' => ['view', 'create'],
             'berkas_klaim' => ['view', 'dokumen_create'],
             'inacbg' => ['view', 'grouping'],
         ],
@@ -102,6 +104,7 @@ final class PeranIzin
             'rawat_inap' => ['view', 'pengkjian', 'discharge_planning', 'rekonsiliasi', 'mutasi', 'kamar'],
             'asuhan_keperawatan' => ['*'],
             'kipi' => ['view'],
+            'audit_keselamatan' => ['view', 'create'],
         ],
 
         'Apoteker' => [
