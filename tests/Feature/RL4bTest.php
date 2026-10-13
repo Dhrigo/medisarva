@@ -33,6 +33,28 @@ final class RL4bTest extends TestCase
         ]);
     }
 
+    /**
+     * Katalog const-hooked hanya untuk uji parser.
+     */
+    private function katalogPenuh(): void
+    {
+        DB::table('rl_golongan_penyakits')->insert([
+            // En-dash + rantai subkode resmi. A06.4 sendiri menjadi baris 004.0.
+            ['form' => '100104', 'id_jenis' => 1, 'urut' => 4, 'deskripsi' => 'Abses hati amuba', 'kode' => '004.0', 'kode_hirarki' => '004.0', 'kode_icd' => 'A06.4'],
+            ['form' => '100104', 'id_jenis' => 1, 'urut' => 5, 'deskripsi' => 'Amebiasis lainnya', 'kode' => '004.9', 'kode_hirarki' => '004.9', 'kode_icd' => 'A06.0–3.5-9'],
+            // Rentang dasar tanpa padat.
+            ['form' => '100104', 'id_jenis' => 1, 'urut' => 11, 'deskripsi' => 'Baris rentang D3-D48', 'kode' => '002.0', 'kode_hirarki' => '002.0', 'kode_icd' => 'D3-D48'],
+            // Gabungan titik-koma.
+            ['form' => '100104', 'id_jenis' => 1, 'urut' => 7, 'deskripsi' => 'Penyakit infeksi usus lainnya', 'kode' => '006', 'kode_hirarki' => '006', 'kode_icd' => 'A02. A04-A05. A07-A08'],
+            // Rantai ber-huruf + segmen tanpa huruf yang diwarisi.
+            ['form' => '100104', 'id_jenis' => 1, 'urut' => 27, 'deskripsi' => 'Penyakit bakteri lainnya', 'kode' => '018.9', 'kode_hirarki' => '018.9', 'kode_icd' => 'A21.24-28. A31-32, 38-42-49'],
+            // Baris cacat resmi (token "C3").
+            ['form' => '100104', 'id_jenis' => 1, 'urut' => 100, 'deskripsi' => 'Neoplasma napas lainnya', 'kode' => '068.9', 'kode_hirarki' => '068.9', 'kode_icd' => 'C30.C3. C37-C38.0 C39'],
+        ]);
+
+        fwrite(STDERR, 'CATALOG-URUT: '.var_export(DB::table('rl_golongan_penyakits')->orderBy('urut')->pluck('urut')->all(), true).PHP_EOL);
+    }
+
     private function kunjungan(string $noRawat, bool $final = true): Pendaftaran
     {
         $pasien = Pasien::create([
@@ -197,6 +219,56 @@ final class RL4bTest extends TestCase
         $this->assertSame(1, $barisA09['keluar_p']);
         $this->assertSame(2, $barisA09['keluar_jml']);
         $this->assertSame(0, $barisA09['mati'], 'Dergol kematian belum siap; tetap nol.');
+    }
+
+    public function test_parser_subsode_dan_rentang_resmi(): void
+    {
+        $this->katalogPenuh();
+
+        $layanan = new LayananRLKemkes;
+        $tahun = (int) now()->format('Y');
+        $bulan = (int) now()->format('m');
+
+        $pasien = Pasien::create([
+            'uuid' => (string) Str::uuid(),
+            'no_rm' => 'RM-'.Str::upper(Str::random(8)),
+            'nama' => 'Parser RL',
+            'kewarganegaraan' => 'WNI',
+            'jenis_kelamin' => 'L',
+        ]);
+
+        foreach ([
+            ['nomor' => 'REG-P1', 'icd' => 'A06.4'],  // subkode tunggal -> baris 004.0.
+            ['nomor' => 'REG-P2', 'icd' => 'A06.2'],  // masuk rentang 0-3 -> baris 004.9.
+            ['nomor' => 'REG-P3', 'icd' => 'D23'],    // rentang D3-D48.
+            ['nomor' => 'REG-P4', 'icd' => 'A05'],    // bagian kedua dari gabungan titik.
+            ['nomor' => 'REG-P5', 'icd' => 'A40'],    // rantai inherited '38-42-49'.
+            ['nomor' => 'REG-P6', 'icd' => 'C37'],    // baris cacat → tak terpetakan.
+            ['nomor' => 'REG-P7', 'icd' => 'Q99'],    // tak ada baris → tak terpetakan.
+        ] as $uji) {
+            Pendaftaran::create([
+                'pasien_id' => $pasien->id,
+                'nomor_rm' => $pasien->no_rm,
+                'nomor_register' => $uji['nomor'],
+                'tanggal_kujungan' => now()->setDay(4)->toDateTimeString(),
+                'poli_id' => 1,
+                'dokter_id' => 1,
+                'Penjamin' => '-',
+                'final_hasil' => true,
+            ]);
+            $this->icd($uji['nomor'], $uji['icd']);
+        }
+
+        $lap = $layanan->rl4b($tahun, $bulan);
+
+        $cari = fn (string $nomor) => collect($lap['baris'])->firstWhere('nomor_daftar', $nomor);
+
+        $this->assertSame(1, $cari('004.0')['mengunjungi'], 'A06.4 memuat baris tunggalnya.');
+        $this->assertSame(1, $cari('004.9')['mengunjungi'], 'A06.2 masuk rentang 0-3.');
+        $this->assertSame(1, $cari('002.0')['mengunjungi'], 'D23 masuk D03-D48.');
+        $this->assertSame(1, $cari('006')['mengunjungi'], 'A05 bagian kedua gabungan titik.');
+        $this->assertSame(1, $cari('018.9')['mengunjungi'], 'A40 masuk rantai 38-42-49 diwarisi A.');
+        $this->assertSame(2, $lap['tidak_terpetakan'], 'C37 (baris cacat) + Q99 (tak ada baris).');
     }
 
     public function test_kunjungan_bulan_lain_diluar_laporan(): void

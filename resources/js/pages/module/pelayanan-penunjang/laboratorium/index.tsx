@@ -115,12 +115,14 @@ export default function Index() {
                         <div className="w-56">
                             <label className="text-sm font-medium">Status</label>
                             <Select
-                                value={status}
+                                value={status || 'semua'}
                                 onValueChange={(nilai) => {
-                                    setStatus(nilai);
+                                    const tentukan = nilai === 'semua' ? '' : nilai;
+
+                                    setStatus(tentukan);
                                     router.get(
                                         '/pelayanan-penunjang/laboratorium',
-                                        { cari: cari || undefined, status: nilai || undefined },
+                                        { cari: cari || undefined, status: tentukan || undefined },
                                         { preserveState: true, replace: true },
                                     );
                                 }}
@@ -129,7 +131,9 @@ export default function Index() {
                                     <SelectValue placeholder="Semua status" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="">Semua status</SelectItem>
+                                    {/* Radix melarang value="" pada SelectItem —
+                                        pakai sentinel 'semua' untuk opsi tanpa filter. */}
+                                    <SelectItem value="semua">Semua status</SelectItem>
                                     {Object.entries(STATUS_LABEL).map(([nilai, label]) => (
                                         <SelectItem key={nilai} value={nilai}>
                                             {label}

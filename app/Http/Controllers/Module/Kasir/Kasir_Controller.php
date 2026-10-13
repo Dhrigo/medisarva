@@ -170,11 +170,39 @@ class Kasir_Controller extends Controller
             ];
         });
 
+        // Total per faktur = jumlah harga layanan pada kunjungan (status_kasir 0).
+        $totalPerFaktur = DB::table('pelayanan_soap_dokter_tindakans')
+            ->select('no_rawat', DB::raw('COALESCE(SUM(harga), 0) as total'))
+            ->whereIn('no_rawat', $noRawats)
+            ->where('status_kasir', 0)
+            ->groupBy('no_rawat')
+            ->pluck('total', 'no_rawat');
+
+        $tindakanItemsData = $tindakanItemsData->map(function ($item) use ($totalPerFaktur): array {
+            $item['total'] = (float) ($totalPerFaktur[$item['no_rawat']] ?? 0);
+
+            return $item;
+        })->values();
+
+        // Halaman Kasir membaca props `kasirData` (bukan `tindakan`) untuk
+        // tabel transaksi; sebelumnya props tidak pernah dikirim sehingga
+        // halaman crash bila membaca kasirData.data.
+        $kasirData = [
+            'data' => $tindakanItemsData,
+            'current_page' => $tindakanPaginated->currentPage(),
+            'per_page' => $perPage,
+            'from' => $tindakanPaginated->firstItem(),
+            'to' => $tindakanPaginated->lastItem(),
+            'total' => $tindakanPaginated->total(),
+            'last_page' => $tindakanPaginated->lastPage(),
+        ];
+
         // Get apotek data (pembelian bebas) - limited for performance
         $apotekData = $apotekQuery->orderBy('created_at', 'desc')->get();
 
         return Inertia::render('module/kasir/index', [
             'title' => $title,
+            'kasirData' => $kasirData,
             'apotek' => $apotekData,
             'tindakan' => $tindakanPaginated->setCollection($tindakanItemsData),
             'rujukanData' => $rujukanData,
