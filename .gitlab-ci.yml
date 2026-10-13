@@ -39,11 +39,7 @@ build-vendor:
     key: composer-${CI_COMMIT_REF_SLUG}
     paths: [~/.composer/cache]
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"'
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      changes:
-        - composer.json
-        - composer.lock
+    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "push"'
   script:
     # ekstensi gd dibutuhkan phpoffice/phpspreadsheet (maatwebsite/excel)
     - apt-get update -qq && apt-get install -y -qq libpng-dev libjpeg-dev libfreetype6-dev zip unzip libonig-dev libxml2-dev >/dev/null
@@ -66,15 +62,9 @@ build-assets:
     key: npm-${CI_COMMIT_REF_SLUG}
     paths: [.npm_cache]
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"'
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      changes:
-        - package.json
-        - package-lock.json
-        - vite.config.ts
-        - resources/js/**/*
+    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "push"'
   script:
-    - apt-get update -qq && apt-get install -y -qq zip >/dev/null
+    - apk add --no-cache zip
     - npm ci --no-audit --no-fund --legacy-peer-deps
     - npm run build
     - cd public && zip -rq ../aset.zip build index.php .htaccess && cd ..
