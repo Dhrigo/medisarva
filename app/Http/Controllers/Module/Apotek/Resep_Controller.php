@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Apotek\SimpanResepRequest;
 use App\Http\Requests\Apotek\VerifikasiResepRequest;
 use App\Models\Apotek\Resep;
+use App\Models\Master\Resep\FrekuensiAturanResep;
 use App\Services\Apotek\PembatalResep;
 use App\Services\Apotek\PencatatBypass;
 use App\Services\Apotek\VerifikatorResep;
@@ -67,7 +68,13 @@ class Resep_Controller extends Controller
     {
         Gate::authorize('apotek.resep_create');
 
-        return Inertia::render('module/apotek/resep/create');
+        return Inertia::render('module/apotek/resep/create', [
+            // Frekuensi aturan resep (master baru) untuk dropdown signa.
+            'frekuensi_resep' => FrekuensiAturanResep::query()
+                ->with('kategori')
+                ->orderBy('nama')
+                ->get(['id', 'nama', 'tipe', 'interval_jam', 'kategori_id']),
+        ]);
     }
 
     /**

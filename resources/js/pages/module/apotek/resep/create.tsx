@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
@@ -19,8 +20,18 @@ interface ItemBaru {
     signa: string;
 }
 
+/** Master frekuensi aturan resep (dropdown signa). */
+interface FrekuensiResep {
+    id: number;
+    nama: string;
+    tipe?: string | null;
+    interval_jam?: number | null;
+    kategori?: { nama?: string } | null;
+}
+
 interface PageProps {
     pendaftaran_id?: number;
+    frekuensi_resep?: FrekuensiResep[];
     flash?: { error?: string };
 }
 
@@ -239,7 +250,34 @@ function Create() {
                                 </div>
                                 <div>
                                     <Label>Signa</Label>
-                                    <Input value={item.signa} onChange={(e) => ubahItem(index, 'signa', e.target.value)} className="mt-1" />
+                                    <div className="mt-1 flex gap-2">
+                                        <Input value={item.signa} onChange={(e) => ubahItem(index, 'signa', e.target.value)} placeholder="ATP atau pilih ke bawah" />
+                                        <Select
+                                            value=""
+                                            onValueChange={(value) => {
+                                                const frek = (props.frekuensi_resep ?? []).find((f) => String(f.id) === value);
+                                                if (frek) ubahItem(index, 'signa', frek.nama);
+                                            }}
+                                        >
+                                            <SelectTrigger className="w-[160px] shrink-0">
+                                                <SelectValue placeholder="Frekuensi" />
+                                            </SelectTrigger>
+                                            <SelectContent className="max-h-64">
+                                                {(props.frekuensi_resep ?? []).length ? (
+                                                    (props.frekuensi_resep ?? []).map((f) => (
+                                                        <SelectItem key={f.id} value={String(f.id)}>
+                                                            {f.nama}
+                                                            {f.interval_jam ? ` (${f.interval_jam} jam)` : ''}
+                                                        </SelectItem>
+                                                    ))
+                                                ) : (
+                                                    <SelectItem value="no-data" disabled>
+                                                        Belum ada master frekuensi
+                                                    </SelectItem>
+                                                )}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 </div>
                             </div>
                         </CardContent>
