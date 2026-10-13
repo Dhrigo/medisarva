@@ -21,6 +21,7 @@ use App\Models\Module\Pelayanan\Pelayanan_Soap_Dokter;
 use App\Models\Module\Pelayanan\Pelayanan_Soap_Dokter_Obat;
 use App\Models\Module\SDM\Dokter;
 use App\Models\Settings\Web_Setting;
+use App\Services\Apotek\PenarikHargaJual;
 use App\Traits\AtomicLock;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -253,9 +254,22 @@ class Apotek_Controller extends Controller
             $harga = $query->max('harga_jual_3');
         }
 
+        // Margin per penjamin (master farmasi): menaikkan harga bila penjamin
+        // fakultati ayant atur SK margin. Pengembalian ikut membawa jejak.
+        $penjaminId = Penjamin::query()
+            ->where('nama', 'like', '%'.$penjamin.'%')->value('id');
+
+        $hasil = app(PenarikHargaJual::class)->hargaAkhir(
+            $harga !== null ? (float) $harga : null,
+            $penjaminId,
+        );
+
         return response()->json([
             'kode' => $data->kode_obat_alkes ?? null,
-            'harga' => $harga ?? null,
+            'harga' => $hasil['harga'],
+            'sumber_harga' => $hasil['sumber'],
+            'nomor_sk_margin' => $hasil['nomor_sk'],
+            'tanggal_sk_margin' => $hasil['tanggal_sk'],
         ]);
     }
 
