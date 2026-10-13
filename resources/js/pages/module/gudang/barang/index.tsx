@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
 
 interface Barang {
@@ -24,7 +25,7 @@ interface PageProps {
     flash?: { success?: string; error?: string };
 }
 
-export default function Index() {
+function Index() {
     const { daftar, filters, flash } = usePage().props as unknown as PageProps;
 
     const [dialogTerbuka, setDialogTerbuka] = useState(false);
@@ -252,4 +253,10 @@ export default function Index() {
             </Dialog>
         </>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

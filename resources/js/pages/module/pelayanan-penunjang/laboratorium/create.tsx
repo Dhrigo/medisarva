@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { AlertTriangle, ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
 
 interface Pendaftaran {
@@ -36,7 +37,7 @@ interface ItemBaru {
     parameter_ids: number[];
 }
 
-export default function Create() {
+function Create() {
     const { pendaftarans, parameters } = usePage().props as unknown as PageProps;
 
     const { data, setData, post, processing, errors } = useForm({
@@ -255,4 +256,10 @@ export default function Create() {
             </form>
         </>
     );
+}
+
+
+export default function BungkusCreate(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Create();
+    return <AppLayout>{isi}</AppLayout>;
 }

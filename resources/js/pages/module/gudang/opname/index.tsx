@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 
@@ -37,7 +38,7 @@ const STATUS: Record<string, { label: string; varian: 'default' | 'secondary' | 
     batal: { label: 'Batal', varian: 'destructive' },
 };
 
-export default function Index() {
+function Index() {
     const { daftar, filters, flash } = usePage().props as unknown as PageProps;
 
     const [dialogTerbuka, setDialogTerbuka] = useState(false);
@@ -152,4 +153,10 @@ export default function Index() {
             </Dialog>
         </>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

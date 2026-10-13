@@ -10,6 +10,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 
 interface Entri {
     id: number;
@@ -28,7 +29,7 @@ interface PageProps {
     flash?: { success?: string; error?: string };
 }
 
-export default function Index() {
+function Index() {
     const { entri, ringkasan, flash } = usePage().props as unknown as PageProps;
 
     const warna = (s: string) => (s === 'selesai' ? 'default' : s === 'gagal_permanen' ? 'destructive' : 'outline');
@@ -105,4 +106,10 @@ export default function Index() {
             </Card>
         </div>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

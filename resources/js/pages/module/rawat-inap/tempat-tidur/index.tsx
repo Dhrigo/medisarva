@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
 import { BedDouble, LogOut } from 'lucide-react';
 
@@ -41,7 +42,7 @@ interface PageProps {
     flash?: { success?: string; error?: string };
 }
 
-export default function Index() {
+function Index() {
     const { kosong, jumlahPerJenis, totalKosong, permintaan, flash } = usePage().props as unknown as PageProps;
 
     const [dialog, setDialog] = useState<{ permintaanId: number } | null>(null);
@@ -221,4 +222,10 @@ export default function Index() {
             </Dialog>
         </>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

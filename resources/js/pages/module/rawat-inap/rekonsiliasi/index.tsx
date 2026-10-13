@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { useState } from 'react';
 
@@ -45,7 +46,7 @@ interface PageProps {
 
 const kosong: ObatItem = { name: '', dosis: '', rute: 'oral' };
 
-export default function Index() {
+function Index() {
     const { baris, terpilih, titik, pendaftarans, flash } = usePage().props as unknown as PageProps;
 
     const [pilihan, setPilihan] = useState('');
@@ -185,4 +186,10 @@ export default function Index() {
             </Card>
         </div>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

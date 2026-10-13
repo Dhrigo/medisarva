@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { AlertTriangle, ArrowLeft, CheckCircle2, FlaskConical } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -84,7 +85,7 @@ const STATUS_LABEL: Record<string, string> = {
     tidak_valid: 'Tidak Valid',
 };
 
-export default function Show() {
+function Show() {
     const { order, canInput, canFinal, flash } = usePage().props as unknown as PageProps;
 
     /**
@@ -315,4 +316,10 @@ export default function Show() {
             </div>
         </>
     );
+}
+
+
+export default function BungkusShow(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Show();
+    return <AppLayout>{isi}</AppLayout>;
 }

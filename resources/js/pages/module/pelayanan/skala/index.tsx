@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
 
 interface Penilaian {
@@ -38,7 +39,7 @@ interface PageProps {
    DITULIS SERVER; input di sini hanya pilihan nilai komponen. */
 const MORSE = 'riwayat_jatuh,diagnosis,alat_bantu,heparin,gaya_berjalan,kesadaran';
 
-export default function Index() {
+function Index() {
     const { penilaians, jenis, pendaftarans, flash } = usePage().props as unknown as PageProps;
 
     const [form, setForm] = useState({ pendaftaran_id: '', jenis: 'MORSE' });
@@ -172,4 +173,10 @@ export default function Index() {
             </Card>
         </div>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

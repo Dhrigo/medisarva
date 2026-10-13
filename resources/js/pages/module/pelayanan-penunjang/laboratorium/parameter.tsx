@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, Link, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { ArrowLeft, FlaskConical } from 'lucide-react';
 
 interface Rentang {
@@ -46,7 +47,7 @@ function genderLabel(jk: string | null): string {
     return 'Semua';
 }
 
-export default function Parameter() {
+function Parameter() {
     const { parameters } = usePage().props as unknown as PageProps;
 
     return (
@@ -142,4 +143,10 @@ export default function Parameter() {
             </div>
         </>
     );
+}
+
+
+export default function BungkusParameter(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Parameter();
+    return <AppLayout>{isi}</AppLayout>;
 }

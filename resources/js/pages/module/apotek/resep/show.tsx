@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Pill, ShieldAlert, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -52,7 +53,7 @@ const STATUS: Record<string, { label: string; varian: 'default' | 'secondary' | 
     dibatalkan: { label: 'Dibatalkan', varian: 'destructive' },
 };
 
-export default function Show() {
+function Show() {
     const { resep, temuan, auditBypass, permissions, sudahMempotongStok, flash } = usePage().props as unknown as PageProps;
 
     useEffect(() => {
@@ -353,4 +354,10 @@ export default function Show() {
             </Dialog>
         </>
     );
+}
+
+
+export default function BungkusShow(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Show();
+    return <AppLayout>{isi}</AppLayout>;
 }

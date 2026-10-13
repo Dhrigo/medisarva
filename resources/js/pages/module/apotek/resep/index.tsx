@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { Pill, Plus } from 'lucide-react';
 
 interface Resep {
@@ -26,7 +27,7 @@ const STATUS: Record<string, { label: string; varian: 'default' | 'secondary' | 
     dibatalkan: { label: 'Dibatalkan', varian: 'destructive' },
 };
 
-export default function Index() {
+function Index() {
     const { resep, filters, flash } = usePage().props as unknown as PageProps;
 
     return (
@@ -158,4 +159,10 @@ export default function Index() {
             </div>
         </>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
 
 interface Piutang {
@@ -53,7 +54,7 @@ interface PageProps {
     flash?: { success?: string; error?: string };
 }
 
-export default function Index() {
+function Index() {
     const { piutangs, deposits, va, pasiens, flash } = usePage().props as unknown as PageProps;
 
     const [piutang, setPiutang] = useState({ pasien_id: '', total: '', keterangan: '' });
@@ -247,4 +248,10 @@ export default function Index() {
             </Card>
         </div>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

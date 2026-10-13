@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { format } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 import { toast, Toaster } from 'sonner';
@@ -35,7 +36,7 @@ type Props = {
     };
 };
 
-export default function Pendaftaran({ kelamin, goldar, pernikahan, flash }: Props) {
+function Pendaftaran({ kelamin, goldar, pernikahan, flash }: Props) {
     const [openModal, setOpenModal] = useState<'bpjs' | 'umum' | 'baru' | null>(null);
     const [baruStep, setBaruStep] = useState(1);
     const [now, setNow] = useState<Date>(new Date());
@@ -818,4 +819,10 @@ export default function Pendaftaran({ kelamin, goldar, pernikahan, flash }: Prop
             <Toaster position="top-right" />
         </div>
     );
+}
+
+
+export default function BungkusPendaftaran(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Pendaftaran(props as never);
+    return <AppLayout>{isi}</AppLayout>;
 }

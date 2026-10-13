@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
 
 interface Komponen {
@@ -27,7 +28,7 @@ interface PageProps {
     flash?: { success?: string; error?: string };
 }
 
-export default function Index() {
+function Index() {
     const { tagihans } = usePage().props as unknown as PageProps;
 
     return (
@@ -113,4 +114,10 @@ export default function Index() {
 export function DialogKunciTagihan({ tagihan }: { tagihan: Tagihan }) {
     const [kelipatan, setKelipatan] = useState('500');
     return null;
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

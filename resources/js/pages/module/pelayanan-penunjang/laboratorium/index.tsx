@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { AlertTriangle, FileText, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -59,7 +60,7 @@ const STATUS_WARNA: Record<string, string> = {
     dibatalkan: 'bg-red-100 text-red-700',
 };
 
-export default function Index() {
+function Index() {
     const { orders, filters, flash } = usePage().props as unknown as PageProps;
     const [cari, setCari] = useState(filters.cari ?? '');
     const [status, setStatus] = useState(filters.status ?? '');
@@ -210,4 +211,10 @@ export default function Index() {
             </div>
         </>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

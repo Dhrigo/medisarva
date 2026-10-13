@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Head, Link, useForm } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -34,7 +35,7 @@ const KOSONG: ItemBaru = {
     signa: '',
 };
 
-export default function Create() {
+function Create() {
     const props = (window as { __props?: PageProps }).__props ?? {};
 
     const { data, setData, post, processing, errors } = useForm({
@@ -260,4 +261,10 @@ export default function Create() {
             </form>
         </>
     );
+}
+
+
+export default function BungkusCreate(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Create();
+    return <AppLayout>{isi}</AppLayout>;
 }

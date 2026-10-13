@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { CheckCircle2, ClipboardList } from 'lucide-react';
 import { useState } from 'react';
 
@@ -35,7 +36,7 @@ interface PageProps {
     flash?: { success?: string; error?: string };
 }
 
-export default function Show() {
+function Show() {
     const { opname, barang, flash } = usePage().props as unknown as PageProps;
 
     const [hasil, setHasil] = useState<Record<number, string>>({});
@@ -186,4 +187,10 @@ export default function Show() {
             </div>
         </>
     );
+}
+
+
+export default function BungkusShow(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Show();
+    return <AppLayout>{isi}</AppLayout>;
 }

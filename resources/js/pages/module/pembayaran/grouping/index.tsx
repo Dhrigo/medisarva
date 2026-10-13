@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
 
 interface Grouping {
@@ -44,7 +45,7 @@ interface PageProps {
 
 const uang = (n: string | number) => new Intl.NumberFormat('id-ID').format(Number(n));
 
-export default function Index() {
+function Index() {
     const { groupings, tagihans, flash } = usePage().props as unknown as PageProps;
 
     const [form, setForm] = useState({ pembayaran_tagihan_id: '', inacbg: '', kelas_rawat: '1', jenis_pelayanan: '1', regional: '5' });
@@ -159,4 +160,10 @@ export default function Index() {
             </Card>
         </div>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import SignaturePad from '@/components/SignaturePad';
 import ThemeToggle from '@/components/ThemeToggle';
 import { Head, router } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { FileText, Smile, Check } from 'lucide-react';
 import React from 'react';
 import { toast, Toaster } from 'sonner';
@@ -36,7 +37,7 @@ interface Props {
     patient?: Patient;
 }
 
-export default function CopyResepViewer({ title, patient }: Props) {
+function CopyResepViewer({ title, patient }: Props) {
     const [signatureData, setSignatureData] = React.useState<string>('');
     const [isQueueMode, setIsQueueMode] = React.useState(false);
     const [isSubmitted, setIsSubmitted] = React.useState(false);
@@ -348,4 +349,10 @@ export default function CopyResepViewer({ title, patient }: Props) {
             </div>
         </>
     );
+}
+
+
+export default function BungkusCopyResepViewer(props: Record<string, unknown>): React.JSX.Element {
+    const isi = CopyResepViewer(props as never);
+    return <AppLayout>{isi}</AppLayout>;
 }

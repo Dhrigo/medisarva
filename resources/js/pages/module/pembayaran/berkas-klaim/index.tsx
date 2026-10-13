@@ -12,6 +12,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
 
 interface Berkas {
@@ -30,7 +31,7 @@ interface PageProps {
     flash?: { success?: string; error?: string };
 }
 
-export default function Index() {
+function Index() {
     const { berkas, flash } = usePage().props as unknown as PageProps;
 
     const [form, setForm] = useState({ tahun: String(new Date().getFullYear()), bulan: '1', jenis_pelayanan: '1' });
@@ -135,4 +136,10 @@ function InputHooklessKerangka({ nilai, ubah }: { nilai: string; ubah: (v: strin
             onChange={(e) => ubah(e.target.value)}
         />
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

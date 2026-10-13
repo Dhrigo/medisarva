@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Scissors, Timer, XCircle } from 'lucide-react';
 import { useState } from 'react';
 
@@ -40,7 +41,7 @@ const STATUS: Record<string, { label: string; varian: 'default' | 'secondary' | 
     batal: { label: 'Batal', varian: 'destructive' },
 };
 
-export default function Show() {
+function Show() {
     const { operasi, flash } = usePage().props as unknown as PageProps;
 
     const [waktuSelesai, setWaktuSelesai] = useState(new Date().toISOString().slice(0, 16));
@@ -260,4 +261,10 @@ export default function Show() {
             </div>
         </>
     );
+}
+
+
+export default function BungkusShow(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Show();
+    return <AppLayout>{isi}</AppLayout>;
 }

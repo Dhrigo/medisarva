@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -47,7 +48,7 @@ const CARA_LABEL: Record<string, string> = {
     sectio_caesarea: 'Sectio Caesarea',
 };
 
-export default function Index() {
+function Index() {
     const { persalinans, caraPersalinan, flash } = usePage().props as unknown as PageProps;
 
     const [dialogBaru, setDialogBaru] = useState(false);
@@ -380,4 +381,10 @@ export default function Index() {
             </Dialog>
         </>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

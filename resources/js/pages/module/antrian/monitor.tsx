@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Head, router } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { Maximize, Minimize } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -14,7 +15,7 @@ interface MonitorProps {
     initialQueueData?: any;
 }
 
-export default function Monitor({ settings, loket_filter, category_label, initialQueueData }: MonitorProps) {
+function Monitor({ settings, loket_filter, category_label, initialQueueData }: MonitorProps) {
     const [currentTime, setCurrentTime] = useState('');
     const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -379,4 +380,10 @@ export default function Monitor({ settings, loket_filter, category_label, initia
             </main>
         </div>
     );
+}
+
+
+export default function BungkusMonitor(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Monitor(props as never);
+    return <AppLayout>{isi}</AppLayout>;
 }

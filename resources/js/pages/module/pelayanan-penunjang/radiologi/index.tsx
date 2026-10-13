@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { AlertTriangle, Plus, ScanLine } from 'lucide-react';
 
 interface Order {
@@ -44,7 +45,7 @@ const PRIORITAS: Record<string, { label: string; warna: string }> = {
     darurat: { label: 'Darurat', warna: 'font-semibold text-red-700' },
 };
 
-export default function Index() {
+function Index() {
     const { orders, filters, antreanTerlambat } = usePage().props as unknown as PageProps;
 
     return (
@@ -177,4 +178,10 @@ export default function Index() {
             </div>
         </>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

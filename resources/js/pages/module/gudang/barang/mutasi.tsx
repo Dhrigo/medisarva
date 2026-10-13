@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, Link, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 interface Mutasi {
@@ -35,7 +36,7 @@ const TIPE: Record<string, { label: string; warna: string }> = {
     penyesuaian: { label: 'Penyesuaian', warna: 'bg-amber-100 text-amber-800' },
 };
 
-export default function Mutasi() {
+function Mutasi() {
     const { barang, mutasi } = usePage().props as unknown as PageProps;
 
     return (
@@ -117,4 +118,10 @@ export default function Mutasi() {
             </div>
         </>
     );
+}
+
+
+export default function BungkusMutasi(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Mutasi();
+    return <AppLayout>{isi}</AppLayout>;
 }

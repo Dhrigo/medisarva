@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useState } from 'react';
 
 interface Surat {
@@ -34,7 +35,7 @@ interface PageProps {
     flash?: { success?: string; error?: string };
 }
 
-export default function Index() {
+function Index() {
     const { surats, jenis, pendaftarans, flash } = usePage().props as unknown as PageProps;
 
     const [form, setForm] = useState({ pendaftaran_id: '', jenis: 'sakit', mulai: '', jumlah_hari: '1', diagnosis: '', kesimpulan: '', tujuan: '' });
@@ -151,4 +152,10 @@ export default function Index() {
             </Card>
         </div>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { FlaskConical, Plus, ShieldCheck, ShieldQuestion, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -75,7 +76,7 @@ function rentangUsia(min: number | null, maks: number | null): string {
     return `${min}–${maks} bulan`;
 }
 
-export default function Master() {
+function Master() {
     const { parameters, filters, canManage, dapatVerifikasi, flash } = usePage().props as unknown as PageProps;
 
     const [cari, setCari] = useState(filters.cari);
@@ -654,4 +655,10 @@ export default function Master() {
             </Dialog>
         </>
     );
+}
+
+
+export default function BungkusMaster(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Master();
+    return <AppLayout>{isi}</AppLayout>;
 }

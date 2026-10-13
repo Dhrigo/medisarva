@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Head, Link, useForm } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -13,7 +14,7 @@ interface ItemBaru {
     ruang_id: string;
 }
 
-export default function Create() {
+function Create() {
     const { data, setData, post, processing, errors } = useForm({
         pendaftaran_id: '',
         pasien_id: '',
@@ -251,4 +252,10 @@ export default function Create() {
             </form>
         </>
     );
+}
+
+
+export default function BungkusCreate(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Create();
+    return <AppLayout>{isi}</AppLayout>;
 }

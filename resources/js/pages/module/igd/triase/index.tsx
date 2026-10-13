@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 
 interface Triase {
     id: number;
@@ -36,7 +37,7 @@ const TINGKAT: Record<string, { label: string; warna: string }> = {
     doa: { label: 'Doa', warna: 'bg-gray-100 text-gray-800' },
 };
 
-export default function Index() {
+function Index() {
     const { triases, filters } = usePage().props as unknown as PageProps;
 
     return (
@@ -122,4 +123,10 @@ export default function Index() {
             </div>
         </>
     );
+}
+
+
+export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Index();
+    return <AppLayout>{isi}</AppLayout>;
 }

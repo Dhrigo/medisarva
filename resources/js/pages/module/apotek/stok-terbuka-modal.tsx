@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { router } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import React from 'react';
 import { toast } from 'sonner';
 
@@ -15,7 +16,7 @@ interface StokTerbukaModalProps {
     obatList: any[];
 }
 
-export default function StokTerbukaModal({ open, onClose, mode, stokTerbuka, obatList }: StokTerbukaModalProps) {
+function StokTerbukaModal({ open, onClose, mode, stokTerbuka, obatList }: StokTerbukaModalProps) {
     const [kodeObat, setKodeObat] = React.useState('');
     const [namaObat, setNamaObat] = React.useState('');
     const [volume, setVolume] = React.useState<number | ''>('');
@@ -263,4 +264,10 @@ export default function StokTerbukaModal({ open, onClose, mode, stokTerbuka, oba
             </DialogContent>
         </Dialog>
     );
+}
+
+
+export default function BungkusStokTerbukaModal(props: Record<string, unknown>): React.JSX.Element {
+    const isi = StokTerbukaModal(props as never);
+    return <AppLayout>{isi}</AppLayout>;
 }

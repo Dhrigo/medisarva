@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { Bell, CheckCircle, Edit, FileText, Search, UserCheck } from 'lucide-react';
@@ -68,7 +69,7 @@ interface PageProps {
     };
 }
 
-export default function PelayananSoPerawat() {
+function PelayananSoPerawat() {
     const { pelayanan: initialPelayanan = [], flash } = usePage().props as unknown as PageProps;
     const [pelayanan, setPelayanan] = useState<PelayananData[]>(initialPelayanan);
     const [loading, setLoading] = useState(false);
@@ -393,4 +394,10 @@ export default function PelayananSoPerawat() {
             </AlertDialog>
         </>
     );
+}
+
+
+export default function BungkusPelayananSoPerawat(props: Record<string, unknown>): React.JSX.Element {
+    const isi = PelayananSoPerawat();
+    return <AppLayout>{isi}</AppLayout>;
 }

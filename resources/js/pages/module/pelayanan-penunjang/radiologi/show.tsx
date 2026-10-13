@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertTriangle, ArrowLeft, CheckCircle2, ScanLine, XCircle } from 'lucide-react';
@@ -68,7 +69,7 @@ const PRIORITAS: Record<string, { label: string; jam: number }> = {
     darurat: { label: 'Darurat', jam: 1 },
 };
 
-export default function Show() {
+function Show() {
     const { order, permissions, flash } = usePage().props as unknown as PageProps;
 
     const [dialogBatal, setDialogBatal] = useState(false);
@@ -363,4 +364,10 @@ export default function Show() {
             </Dialog>
         </>
     );
+}
+
+
+export default function BungkusShow(props: Record<string, unknown>): React.JSX.Element {
+    const isi = Show();
+    return <AppLayout>{isi}</AppLayout>;
 }
