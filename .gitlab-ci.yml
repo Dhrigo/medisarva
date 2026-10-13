@@ -26,6 +26,11 @@ stages:
   - deploy
   - demo
 
+# Runner SaaS GitLab publik (aktif di proyek ini) — indo/diketik eksplisit
+# agar job serci langsung terangkai ke runner linux tanpa menunggu default.
+default:
+  tags: [saas-linux-small-amd64]
+
 # ---------- 1) Vendor PHP tanpa paket dev ----------
 build-vendor:
   stage: build
