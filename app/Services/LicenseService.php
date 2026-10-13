@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Settings\License;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -14,6 +15,21 @@ class LicenseService
     public static function checkLicense(): array
     {
         try {
+            // Saklar bypass tahap pembangunan: lisensi selalu dianggap aktif.
+            // Produksi wajib membiarkannya false (atau tidak mengisi).
+            if ((bool) config('license.bypass', false)) {
+                return [
+                    'valid' => true,
+                    'status' => 'active',
+                    'message' => 'Kabaikan lisensi masih dalam pembaharuan; tahap praproduksi.',
+                    'license_data' => [
+                        'license_key' => 'BYPASS',
+                        'license_type' => 'dev',
+                        'end_date' => null,
+                    ],
+                ];
+            }
+
             $license = License::first();
 
             // Jika tidak ada license
@@ -111,7 +127,7 @@ class LicenseService
     /**
      * Check if user can renew license (admin or manajemen role)
      *
-     * @param  \App\Models\User  $user
+     * @param  User  $user
      */
     public static function canRenewLicense($user): bool
     {

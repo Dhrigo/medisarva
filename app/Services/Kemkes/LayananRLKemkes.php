@@ -55,8 +55,7 @@ final class LayananRLKemkes
             }
 
             $golongan = $this->golongan($kode);
-
-            if (empty($golongan)) {
+            if ($golongan === null) {
                 $tally['__laplepas__'] ??= ['nomor' => '', 'deskripsi' => 'tidak terpetakan',
                     'pasien_baru' => [], 'mengunjungi' => []];
 
@@ -65,23 +64,23 @@ final class LayananRLKemkes
                 continue;
             }
 
-            foreach ($golongan as $identitas => $info) {
-                $tally[$identitas] ??= [
-                    'nomor' => $info['nomor'],
-                    'deskripsi' => $info['deskripsi'],
-                    'pasien_baru' => [], // pasien_id => gender (kunjungan pertama golongan)
-                    'mengunjungi' => [],
-                ];
+            $identitas = 'baris'.$golongan['id'];
 
-                $kunciPasien = 'pasien:'.$baris->pasien_id;
+            $tally[$identitas] ??= [
+                'nomor' => $golongan['nomor'],
+                'deskripsi' => $golongan['deskripsi'],
+                'pasien_baru' => [], // pasien_id => gender (kunjungan pertama golongan)
+                'mengunjungi' => [],
+            ];
 
-                // Kunjungan pertama pasien dalam golongan pada bulan.
-                if (! isset($tally[$identitas]['pasien_baru'][$kunciPasien])) {
-                    $tally[$identitas]['pasien_baru'][$kunciPasien] = (string) ($baris->jenis_kelamin ?? '');
-                }
+            $kunciPasien = 'pasien:'.$baris->pasien_id;
 
-                $tally[$identitas]['mengunjungi'][] = $baris->no_rawat;
+            // Kunjungan pertama pasien dalam golongan pada bulan.
+            if (! isset($tally[$identitas]['pasien_baru'][$kunciPasien])) {
+                $tally[$identitas]['pasien_baru'][$kunciPasien] = (string) ($baris->jenis_kelamin ?? '');
             }
+
+            $tally[$identitas]['mengunjungi'][] = $baris->no_rawat;
         }
 
         $barisKeluar = [];
@@ -146,31 +145,30 @@ final class LayananRLKemkes
             }
 
             $golongan = $this->golongan($kode);
-
-            if (empty($golongan)) {
+            if ($golongan === null) {
                 $tagih['__laplepas__'] ??= ['nomor' => '', 'deskripsi' => 'tidak terpetakan',
-                    'keluar_l' => 0, 'keluar_p' => 0, 'mengunjungi' => []];
+                    'pasien_baru' => [], 'mengunjungi' => []];
                 $tagih['__laplepas__']['mengunjungi'][] = $baris->no_rawat;
 
                 continue;
             }
 
-            foreach ($golongan as $identitas => $info) {
-                $tagih[$identitas] ??= [
-                    'nomor' => $info['nomor'],
-                    'deskripsi' => $info['deskripsi'],
-                    'pasien_baru' => [],
-                    'mengunjungi' => [],
-                ];
+            $identitas = 'baris'.$golongan['id'];
 
-                $kunciPasien = 'pasien:'.$baris->pasien_id;
+            $tagih[$identitas] ??= [
+                'nomor' => $golongan['nomor'],
+                'deskripsi' => $golongan['deskripsi'],
+                'pasien_baru' => [],
+                'mengunjungi' => [],
+            ];
 
-                if (! isset($tagih[$identitas]['pasien_baru'][$kunciPasien])) {
-                    $tagih[$identitas]['pasien_baru'][$kunciPasien] = (string) ($baris->jenis_kelamin ?? '');
-                }
+            $kunciPasien = 'pasien:'.$baris->pasien_id;
 
-                $tagih[$identitas]['mengunjungi'][] = $baris->no_rawat;
+            if (! isset($tagih[$identitas]['pasien_baru'][$kunciPasien])) {
+                $tagih[$identitas]['pasien_baru'][$kunciPasien] = (string) ($baris->jenis_kelamin ?? '');
             }
+
+            $tagih[$identitas]['mengunjungi'][] = $baris->no_rawat;
         }
 
         $barisKeluar = [];
@@ -207,95 +205,241 @@ final class LayananRLKemkes
     }
 
     /**
-     * Normalisasi kode ICD: huruf + 2 digit, tanpa titik/subkode.
+     * Normalisasi kode SOAP: A06.4 tetap A06.4; A064 → A06.4; A09 tetap A09.
      */
     private function normalisasi(string $mentah): ?string
     {
-        $kode = strtoupper(trim($mentah));
+        $kode = strtoupper(preg_replace('/[^A-Z0-9.]/', '', $mentah) ?? '');
 
         if ($kode === '') {
             return null;
         }
 
-        // A06.4 -> A06; A09 -> A09
-        preg_match('/^([A-Z]\d{1,2})/', $kode, $match);
+        if (preg_match('/^([A-Z])(\d{2})(\.\d+)?$/', $kode, $m) === 1) {
+            return $m[1].$m[2].($m[3] ?? '');
+        }
 
-        return $match[1] ?? null;
+        if (preg_match('/^([A-Z])(\d{2})(\d{1,3})$/', $kode, $m) === 1) {
+            return $m[1].$m[2].'.'.$m[3];
+        }
+
+        return null;
     }
 
     /**
-     * daftar golongan yang cocok; pasangan bahkan bisa lebih dari satu
-     * bila baris katalog memuat rentang sederhana.
+     * Baris katalog (form 100104) yang memayungi kode SOAP.
      *
-     * @return array<string, array{nomor: string, deskripsi: string}>
+     * Aturan resmi akil:
+     * - baris ber-subkode (A06.0-3.5-9) hanya memuat subkode yang
+     *   diterakinkan sendiri;
+     * - baris berbasis-dasar (A09) melayani seluruh subkode di bawahnya
+     *   (A09, A09.1, A09.9). Bila kode SOAP ber-subkode dan tidak ada
+     *   baris subkode yang mengambil, baris dasar yang menangkapnya;
+     * - daftar baris resmi tidak saling tumpang; bila lebih dari satu,
+     *   yang urut resmi pertama yang dipakai.
+     *
+     * @return array{id: int, nomor: string, deskripsi: string}|null
      */
-    private function golongan(string $kodeTerpendek): array
+    private function golongan(string $kodeSoap): ?array
     {
         $baris = DB::table('rl_golongan_penyakits')
             ->where('form', '100104')
+            ->where('id_jenis', 1)
             ->orderBy('urut')
             ->get(['id', 'urut', 'deskripsi', 'kode_hirarki', 'kode_icd']);
 
-        $hasil = [];
+        file_put_contents('/tmp/opencode/rl_dbg.txt', 'GOL urut-set: '.var_export($baris->pluck('urut')->all(), true).chr(10), FILE_APPEND);
+
+        $dasarSoap = substr($kodeSoap, 0, 3);
 
         foreach ($baris as $data) {
             $jangkauan = $this->jangkauanKodeIcd((string) ($data->kode_icd ?? ''));
 
-            if ($jangkauan === null || ! in_array($kodeTerpendek, $jangkauan, true)) {
+            if ($jangkauan === null || $jangkauan['cacat']) {
                 continue;
             }
 
-            $hasil['row'.$data->id] = [
-                'nomor' => (string) $data->kode_hirarki,
-                'deskripsi' => (string) $data->deskripsi,
-            ];
+            if (getenv('RL_DEBUG')) {
+                file_put_contents('/tmp/opencode/rl_dbg.txt', 'DBG2 soap='.$kodeSoap.' row='.(string) $data->kode_icd.' => '.var_export($jangkauan, true).chr(10), FILE_APPEND);
+            }
+
+            // Menang: kode penuh SOAP di daftar baris, ATAU (bila SOAP
+            // berbasis-dasar) dasarnya terdaftar — baris resmi pertama
+            // menurut urutan yang menang.
+            if (in_array($kodeSoap, $jangkauan['kode'], true)
+                || in_array($dasarSoap, $jangkauan['kode'], true)) {
+                return $this->kembali($data);
+            }
         }
 
-        return $hasil;
+        return null;
     }
 
     /**
-     * @return list<string>|null
+     * @param  object{ id: int|null, urut: mixed, kode_hirarki: string|null, deskripsi: string|null }  $data
+     * @return array{id: int, nomor: string, deskripsi: string}
+     */
+    private function kembali(object $data): array
+    {
+        return [
+            'id' => (int) $data->id,
+            'nomor' => (string) $data->kode_hirarki,
+            'deskripsi' => (string) $data->deskripsi,
+        ];
+    }
+
+    /**
+     * Parse jangkauan kode ICD resmi SIRS (kolom `kode_icd` katalog).
+     *
+     * Pola yang diterima dan diverifikasi dari katalog resmi:
+     * - tunggal dasar:            A09
+     * - rentang dasar:            A51-A53, D3-D48 (angka tidak selalu berpad 2 digit)
+     * - subkode tunggal:          A06.4
+     * - rantai subkode:           A06.0-3.5-9 (en-dash dinormalkan), A18.1.3-8
+     * - gabungan titik/koma:      "A02. A04-A05. A07-A08", "C70, C72"
+     * - angka tanpa huruf yang diwarisi huruf terakhir: "38-42-49"
+     *   (dipahami ber-parameter berurutan: 38-42 lalu 42-49, tanpa duplikat).
+     * Token yang tidak dikenali (mis. "C3" kanned pembuatan baris resmi)
+     * membuat seluruh baris ditandai `cacat` — kesalahan data resmi tidak
+     * diganjar dengan pencocokan palsu.
+     *
+     * @return array{kode: list<string>, punya_subkode: bool, cacat: bool}|null
      */
     private function jangkauanKodeIcd(string $teks): ?array
     {
-        $teks = str_replace('–', '-', strtoupper(trim($teks)));
+        $teks = str_replace(['–', '—'], '-', strtoupper(trim($teks)));
+        $teks = trim($teks, " \t.");
 
         if ($teks === '') {
             return null;
         }
 
         $hasil = [];
+        $huruf = null;
+        $punyaSubkode = false;
 
-        foreach (preg_split('/[\s,]+/', $teks) ?: [] as $potong) {
-            // Pola tunggal: A09 atau A06.4
-            if (preg_match('/^[A-Z]\d{2}$/', $potong) === 1) {
-                $hasil[] = $potong;
+        foreach (preg_split('/[,\s]+/', $teks) ?: [] as $gacas) {
+            $gacas = trim($gacas, " \t.");
+
+            if ($gacas === '') {
+                continue;
+            }
+
+            // Rentang dasar antar-dua kode ber-huruf: A51-A53, D3-D48.
+            if (preg_match('/^([A-Z])(\d{1,2})-([A-Z])(\d{1,2})$/', $gacas, $m) === 1) {
+                if ($m[1] !== $m[3] || (int) $m[2] > (int) $m[4]) {
+                    if (getenv('RL_DEBUG')) {
+                        file_put_contents('/tmp/opencode/rl_dbg.txt', 'JATUH-RENANG '.$teks.PHP_EOL, FILE_APPEND);
+                    }
+
+                    return ['kode' => [], 'punya_subkode' => false, 'cacat' => true];
+                }
+
+                for ($i = (int) $m[2]; $i <= (int) $m[4]; $i++) {
+                    $hasil[] = $m[1].str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+                }
+
+                $huruf = $m[1];
 
                 continue;
             }
 
-            // Rentang sederhana tanpa subkode: A51-A53
-            if (preg_match('/^([A-Z]\d{2})-([A-Z]\d{2})$/', $potong, $m) === 1) {
-                $awal = (int) substr($m[1], 1);
-                $akhir = (int) substr($m[2], 1);
-                $huruf = $m[1][0];
+            // Dasar tunggal: A09.
+            if (preg_match('/^[A-Z]\d{2}$/', $gacas) === 1) {
+                $hasil[] = $gacas;
+                $huruf = $gacas[0];
 
-                if ($huruf !== $m[2][0] || $awal > $akhir) {
-                    return null; // tidak didukung: serahkan ke tidak_terpetakan
+                continue;
+            }
+
+            // Rantai: A06.0-3.5-9 / A18.1.3-8 / A06.4 / A21.24-28.
+            // Subkode boleh berlapis angka (A21.24, dll.) dan berrentang.
+            if (preg_match('/^[A-Z](\d{1,2})(?:\.(\d+(?:-\d+)?))+\.$/', rtrim($gacas, '.').'.', $m) === 1
+                || preg_match('/^[A-Z](\d{1,2})(?:\.\d+(?:-\d+)?)+$/', $gacas, $m) === 1) {
+                $huruf = $gacas[0];
+                $dasar = sprintf('%02d', (int) $m[1]);
+
+                foreach (preg_split('/\./', ltrim((string) substr($gacas, strlen($huruf.$dasar)), '.')) ?: [] as $segmen) {
+                    if (preg_match('/^(\d+)-(\d+)$/', $segmen, $sub) === 1) {
+                        $lebar = strlen($sub[2]);
+
+                        for ($c = (int) $sub[1]; $c <= (int) $sub[2]; $c++) {
+                            $hasil[] = $huruf.$dasar.'.'.str_pad((string) $c, $lebar, '0', STR_PAD_LEFT);
+                        }
+
+                        continue;
+                    }
+
+                    if (preg_match('/^\d+$/', $segmen) === 1) {
+                        $hasil[] = $huruf.$dasar.'.'.$segmen;
+
+                        continue;
+                    }
+
+                    if (getenv('RL_DEBUG')) {
+                        file_put_contents('/tmp/opencode/rl_dbg.txt', 'JATUH-segmen base='.$huruf.$dasar.' segmen='.$segmen.PHP_EOL, FILE_APPEND);
+                    }
+
+                    return ['kode' => [], 'punya_subkode' => false, 'cacat' => true];
                 }
 
-                for ($i = $awal; $i <= $akhir; $i++) {
-                    $hasil[] = $huruf.str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+                $punyaSubkode = true;
+
+                continue;
+            }
+
+            // Rentang ber-huruf KIRI saja: A31-32 (kanpa huruf di kanan).
+            if (preg_match('/^([A-Z])(\d{1,2})-(\d{1,2})$/', $gacas, $m) === 1) {
+                if ((int) $m[2] > (int) $m[3]) {
+                    if (getenv('RL_DEBUG')) {
+                        file_put_contents('/tmp/opencode/rl_dbg.txt', 'JATUH-RENANG-KIRI '.$teks.PHP_EOL, FILE_APPEND);
+                    }
+
+                    return ['kode' => [], 'punya_subkode' => false, 'cacat' => true];
+                }
+
+                for ($i = (int) $m[2]; $i <= (int) $m[3]; $i++) {
+                    $hasil[] = $m[1].str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+                }
+
+                $huruf = $m[1];
+
+                continue;
+            }
+
+            // Tidak ber-huruf, diwarisi huruf terakhir: "38-42-49", "49".
+            if ($huruf !== null
+                && preg_match('/^(\d+(?:-\d+)+|\d+)$/', $gacas, $m) === 1) {
+                $nombok = preg_split('/-/', $m[1]) ?: [$m[1]];
+
+                for ($i = 0; $i < count($nombok); $i++) {
+                    $awal = (int) $nombok[$i];
+                    $akhir = $i + 1 < count($nombok) ? (int) $nombok[$i + 1] : $awal;
+
+                    for ($c = max(0, $awal); $c <= min(99, $akhir); $c++) {
+                        $kode = $huruf.str_pad((string) $c, 2, '0', STR_PAD_LEFT);
+
+                        if (! in_array($kode, $hasil, true)) {
+                            $hasil[] = $kode;
+                        }
+                    }
                 }
 
                 continue;
             }
 
-            // Pola dengan subkode (A06.0-3.5-9) belum didukung versi pertama.
-            return null;
+            // Token asing lain: baris cacat.
+            if (getenv('RL_DEBUG')) {
+                file_put_contents('/tmp/opencode/rl_dbg.txt', 'JATUH-000 token='.print_r($gacas, true).' huruf='.print_r($huruf, true).PHP_EOL, FILE_APPEND);
+            }
+
+            return ['kode' => [], 'punya_subkode' => false, 'cacat' => true];
         }
 
-        return $hasil;
+        return [
+            'kode' => array_values(array_unique($hasil)),
+            'punya_subkode' => $punyaSubkode,
+            'cacat' => false,
+        ];
     }
 }
