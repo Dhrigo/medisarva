@@ -1,69 +1,57 @@
 # CI GitLab untuk deploy demo.
 #
-# Sebenarnya arsitektur: build Vite + composer DIJALANKAN DI GITLAB (runner),
-# hasilnya dikirim ke VPS via rsync/SSH. Node TIDAK terpasang di VPS, jadi
-# 1 vCPU pun aman; VPS hanya menjalankan PHP + MariaDB + cron schedule.
+# Arsitektur: job BERJALAN DI RUNNER LOKAL VPS (tag vps-demo, executor shell).
+# Runner SaaS GitLab tidak menjemput namespace ini (pending selamanya,
+# runner=None), jadi VPS menjadi armada CI sendiri — tanpa kartu/langganan.
+# Node 22 + PHP 8.4 + composer sudah terpasang di VPS; VPS tidak perlu lagi.
 #
 # Variabel GitLab > Settings > CI/CD > Variables:
-#   DEPLOY_HOST, DEPLOY_USER          — IP + user SSH VPS
-#   SSH_PRIVATE_KEY                   — kunci privat (type Variable, Protected/Masked)
+#   DEPLOY_HOST                       — "local" (runner di VPS itu sendiri)
+#                                       atau IP/hostname bila dari luar
+#   DEPLOY_PORT                       — port SSH (default 22; abaikan bila local)
+#   DEPLOY_USER                       — user SSH (abaikan bila local)
 #   DEPLOY_PATH                       — folder app di VPS, mis. /var/www/medisarva
-#   DEMO_RESET_URL / DEMO_RESET_TOKEN — webhook reset demo (opsional, jalur GItLab)
+#   SSH_PRIVATE_KEY                   — kunci privat (hanya untuk host jarak jauh)
+#   DEMO_RESET_URL / DEMO_RESET_TOKEN — webhook reset demo
 #
 # Pipeline:
 #   1. build-vendor  — composer install --no-dev  (artifact vendor.zip)
 #   2. build-assets  — npm ci + npm run build     (artifact aset.zip)
-#   3. deploy-vps    — rsync kode + artifact ke VPS, lalu ssh artisan
+#   3. deploy-vps    — salin kode + artifact ke DEPLOY_PATH, lalu ssh artisan
 #                      (migrate --force SEKEDAR, BUKAN fresh — data demo aman)
 #   4. demo-reset    — dipicu Pipeline Schedule tiap hari; memanggil webhook
 #                      reset pukul 02:00 (atau langsung via cron VPS tersendiri)
 #
 # Cron di VPS (pasang sekali):
-#   * * * * * cd /var/www/medisarva && php artisan schedule:run >> /dev/null 2>&1
+#   * * * * * cd /var/www/medisarva && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
 
 stages:
   - build
   - deploy
   - demo
 
-# Sengaja tanpa tag: biarkan runner SaaS GitLab yang mengambil job.
-# (Aturan tag GitLab bersifat AND — tag ganda membuat tidak ada runner
-# yang cocok sehingga job pending selamanya.)
-
 # ---------- 1) Vendor PHP tanpa paket dev ----------
 build-vendor:
   stage: build
-  image: php:8.4-cli
-  cache:
-    key: composer-${CI_COMMIT_REF_SLUG}
-    paths: [~/.composer/cache]
+  tags: [vps-demo]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "push"'
   script:
-    # ekstensi gd dibutuhkan phpoffice/phpspreadsheet (maatwebsite/excel)
-    - apt-get update -qq && apt-get install -y -qq libpng-dev libjpeg-dev libfreetype6-dev zip unzip libonig-dev libxml2-dev >/dev/null
-    - docker-php-ext-configure gd --with-freetype --with-jpeg >/dev/null
-    - docker-php-ext-install gd mbstring xml bcmath >/dev/null
-    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
     - composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
     - cd vendor && zip -rq ../vendor.zip . && cd ..
   artifacts:
     paths:
       - vendor.zip
     expire_in: 7 days
-  timeout: 10 minutes
+  timeout: 15 minutes
 
-# ---------- 2) Frontend (Vite build di runner GitLab) ----------
+# ---------- 2) Frontend (Vite build di runner lokal) ----------
 build-assets:
   stage: build
-  image: node:22-alpine
-  cache:
-    key: npm-${CI_COMMIT_REF_SLUG}
-    paths: [.npm_cache]
+  tags: [vps-demo]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "push"'
   script:
-    - apk add --no-cache zip
     - npm ci --no-audit --no-fund --legacy-peer-deps
     - npm run build
     - cd public && zip -rq ../aset.zip build index.php .htaccess && cd ..
@@ -71,43 +59,50 @@ build-assets:
     paths:
       - aset.zip
     expire_in: 7 days
-  timeout: 15 minutes
+  timeout: 20 minutes
 
-# ---------- 3) Kirim ke VPS + migrasi (bukan fresh) ----------
+# ---------- 3) Deploy: lokal bila runner di VPS itu sendiri ----------
 deploy-vps:
   stage: deploy
-  image: alpine:3.20
+  tags: [vps-demo]
   needs: [build-vendor, build-assets]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web" && $DEPLOY_HOST != null'
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $DEPLOY_HOST != null'
-    # TIDAK jalan di push biasa — hanya tombol Run pipeline / schedule (bisa
-    # kapanpun lewat shell menate ke RS yang diperiksa).
+    # TIDAK jalan di push biasa — hanya tombol Run pipeline / schedule.
   before_script:
-    - apk add --no-cache rsync openssh-client zip unzip
-    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
-    - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+    - command -v rsync >/dev/null && command -v unzip >/dev/null && command -v zip >/dev/null || (echo "butuh rsync/unzip/zip di runner"; exit 1)
+    - |
+      if [ "$DEPLOY_HOST" != "local" ]; then
+        command -v ssh >/dev/null || (echo "butuh openssh-client di runner"; exit 1)
+        mkdir -p ~/.ssh && chmod 700 ~/.ssh
+        echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+        ssh-keyscan -p "${DEPLOY_PORT:-22}" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      fi
   script:
-    - unzip -q vendor.zip -d vendor
-    - unzip -q aset.zip -d public
-    - >
-      rsync -az --delete
-      --exclude ".git*" --exclude ".env" --exclude "storage/*" --exclude "node_modules"
-      --exclude ".opencode"
-      . "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
-    - >
-      ssh "$DEPLOY_USER@$DEPLOY_HOST" "cd $DEPLOY_PATH &&
-      php artisan migrate --force &&
-      php artisan config:cache && php artisan route:cache && php artisan view:cache"
+    - test -n "$DEPLOY_HOST" || (echo "Isi variabel DEPLOY_HOST/DEPLOY_PATH dulu."; exit 1)
+    - unzip -qo vendor.zip -d vendor
+    - unzip -qo aset.zip -d public
+    - |
+      if [ "$DEPLOY_HOST" = "local" ]; then
+        rsync -az --delete --exclude ".git*" --exclude ".env" --exclude "storage/*" --exclude "node_modules" --exclude ".opencode" . "$DEPLOY_PATH/"
+      else
+        rsync -az --delete -e "ssh -p ${DEPLOY_PORT:-22} -o StrictHostKeyChecking=no" --exclude ".git*" --exclude ".env" --exclude "storage/*" --exclude "node_modules" --exclude ".opencode" . "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+      fi
+    - |
+      if [ "$DEPLOY_HOST" = "local" ]; then
+        (cd "$DEPLOY_PATH" && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache)
+      else
+        ssh -p "${DEPLOY_PORT:-22}" -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST" "cd $DEPLOY_PATH && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache"
+      fi
   environment:
     name: demo
-  timeout: 15 minutes
+  timeout: 20 minutes
 
 # ---------- 4) Reset harian (dipicu Pipeline Schedule) ----------
 demo-reset-harian:
   stage: demo
-  image: curlimages/curl:latest
+  tags: [vps-demo]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $DEMO_RESET_URL != null && $DEMO_RESET_TOKEN != null'
   script:
@@ -116,6 +111,6 @@ demo-reset-harian:
       -H "Accept: application/json"
       -H "X-Demo-Token: ${DEMO_RESET_TOKEN}"
       -H "Content-Length: 0"
-      --max-time 540
+      --max-time 60
       -w "\nHTTP-%{http_code}\n"
-  timeout: 10 minutes
+  timeout: 5 minutes
