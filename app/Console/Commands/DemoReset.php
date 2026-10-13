@@ -69,6 +69,12 @@ class DemoReset extends Command
      */
     private function muatUlangKatalogInaCbg(): void
     {
+        if (! config('app.demo_muat_katalog', true)) {
+            $this->warn('APP_DEMO_MUAT_KATALOG=false — katalog INA-CBG tidak dimuat ulang (muat manual via inacbg:import-katalog bila perlu).');
+
+            return;
+        }
+
         $tabel = 'inacbg_tarifs';
         $berkas = storage_path('app/katalog/inacbg_tarif_inacbg.csv');
 

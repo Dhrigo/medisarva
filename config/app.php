@@ -43,6 +43,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Muat Ulang Katalog INA-CBG Saat Reset Demo
+    |--------------------------------------------------------------------------
+    |
+    | Katalog 116.015 baris memerlukan waktu eksekusi cukup lama. Pada host
+    | berbatas waktu (mis. free host bersalah batas 30-60 detik per request),
+    | set APP_DEMO_MUAT_KATALOG=false agar reset tetap cepat; katalog bisa
+    | dimuat manual sekali via inacbg:import-katalog di panel hosting.
+    |
+    */
+
+    'demo_muat_katalog' => env('APP_DEMO_MUAT_KATALOG', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

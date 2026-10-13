@@ -449,9 +449,9 @@ Route::get('/', function () {
     return redirect()->route('login'); // Redirect ke route login
 })->name('home');
 
-// Pemicu reset demo dari luar (pipeline GitLab terjadwal, panel, dsb.).
-// Tanpa middleware auth — dipengaman lewat token X-Demo-Token di controller.
-Route::post('/demo/reset-webhook', [Webhook_Reset_Controller::class, 'reset']);
+// Pemicu reset demo dari luar (cron InfinityFree yang GET, pipeline GitLab terjadwal, dsb.).
+// Tanpa middleware auth — dipengaman lewat token di controller (header atau kueri).
+Route::match(['get', 'post'], '/demo/reset-webhook', [Webhook_Reset_Controller::class, 'reset']);
 
 Route::middleware(['auth', 'verified'])->prefix('pasien')->as('pasien.')->group(
     function () {

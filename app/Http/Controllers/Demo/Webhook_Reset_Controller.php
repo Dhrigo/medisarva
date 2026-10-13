@@ -10,17 +10,19 @@ use Illuminate\Support\Facades\Artisan;
 /**
  * Pemicu reset demo lewat HTTP.
  *
- * Bergantung server demo yang dapat dipanggil dari luar (mis. pipeline
- * GitLab terjadwal), melepas kewajiban SSH: cukup POST ber-header token.
+ * Dibuat ramah panel croning sederhana (mis. InfinityFree yang hanya mampu
+ * kirim GET tanpa header custom): token boleh lewat header X-Demo-Token ATA
+ * parameter kueri "token". Keduanya tetap tervalidasi hash_equals dan hanya
+ * berlaku bila saklar demo menyala.
  */
 final class Webhook_Reset_Controller extends Controller
 {
     public function reset(Request $request): JsonResponse
     {
         $tokenDikonfigurasi = (string) config('app.demo_reset_token');
-        $tokenTerima = (string) $request->header('X-Demo-Token', '');
+        $tokenTerima = (string) ($request->header('X-Demo-Token', $request->query('token', '')));
 
-        if ($tokenDikonfigurasi === '' || ! hash_equals($tokenDikonfigurasi, $tokenTerima)) {
+        if ($tokenDikonfigurasi === '' || $tokenTerima === '' || ! hash_equals($tokenDikonfigurasi, $tokenTerima)) {
             return response()->json(['pesan' => 'Tolak: token demo salah atau belum diset.'], 403);
         }
 
@@ -37,6 +39,5 @@ final class Webhook_Reset_Controller extends Controller
             'selesai' => now()->toIso8601String(),
             'kode_keluar' => $kode,
         ]);
-
     }
 }

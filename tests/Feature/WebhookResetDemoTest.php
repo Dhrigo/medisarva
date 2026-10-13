@@ -51,4 +51,28 @@ class WebhookResetDemoTest extends TestCase
             ->assertJsonPath('pesan', 'Demo direset.')
             ->assertJsonPath('kode_keluar', 0);
     }
+
+    /** Panel cron sederhana (InfinityFree): GET + token lewat sub-kueri juga sah. */
+    public function test_sukses_lewat_get_dengan_token_query(): void
+    {
+        config()->set(['app.demo' => true, 'app.demo_reset_token' => 'rahasia-demo']);
+
+        Artisan::shouldReceive('call')
+            ->once()
+            ->with('demo:reset', ['--force' => true])
+            ->andReturn(0);
+
+        $this->get('/demo/reset-webhook?token=rahasia-demo')
+            ->assertStatus(200)
+            ->assertJsonPath('pesan', 'Demo direset.');
+    }
+
+    /** GET dengan token salah tetap ditolak (tidak ada jalan pintas via kueri). */
+    public function test_get_denagn_token_salah_ditolak(): void
+    {
+        config()->set(['app.demo' => true, 'app.demo_reset_token' => 'rahasia-demo']);
+
+        $this->get('/demo/reset-webhook?token=salah')
+            ->assertStatus(403);
+    }
 }
