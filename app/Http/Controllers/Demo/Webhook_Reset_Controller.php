@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Demo;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 
 /**
  * Pemicu reset demo lewat HTTP.
@@ -40,6 +39,9 @@ final class Webhook_Reset_Controller extends Controller
         $php = is_executable('/usr/bin/php') ? '/usr/bin/php' : PHP_BINARY;
         $artisan = base_path('artisan');
         $log = storage_path('logs/demo-reset.log');
+        // Rotasi sederhana: tiap run baru mulai dari log kosong agar berkas
+        // tak tumbuh tanpa batas (satu reset ≈ 40 KB).
+        @file_put_contents($log, '');
         $cmd = sprintf(
             'nohup %s %s demo:reset --force >> %s 2>&1 & echo $!',
             escapeshellarg($php),
