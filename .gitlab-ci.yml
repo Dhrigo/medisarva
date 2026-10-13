@@ -1,18 +1,75 @@
 # CI GitLab untuk demo gratis.
 #
-# Set variabel protect di GitLab > Settings > CI/CD > Variables:
-#   DEMO_RESET_URL     — URL publik server demo, mis. https://medisarva.tinyk.link
-#   DEMO_RESET_TOKEN   — samadengan APP_DEMO_RESET_TOKEN di .env server demo
+# BISA DIHUBUNGKAN ke GitLab CI/CD lewat 3 jalur (shared hosting tanpa Git/SSH):
+#   1. BANGUN paket   — job "paket-vendor" & "paket-aset" (manual) menghasilkan
+#                       ZIP artifact yang bisa diunduh dari UI GitLab.
+#   2. UNGGAH via FTP — job "deploy-ftp" (manual) mengunggah ZIP ke hosting
+#                       pakai lftp, memakai variabel FTP_* (bukan git pull).
+#   3. PICU reset     — job "demo-reset-harian" (Pipeline Schedule) memanggil
+#                       webhook reset; hanya bekerja di host yang tidak memblokir
+#                       klien non-browser (InfinityFree MEMBLOKIR, HelioHost ya).
 #
-# Pipeline berjadwal (Schedule string cron) mengirim POST ke webhook reset.
-# Job hanya jalan bila kedua variabel ada — di repo lain isi tidak bocor.
+# Variabel GitLab > Settings > CI/CD > Variables (isi sesuai kebutuhan):
+#   DEMO_RESET_URL / DEMO_RESET_TOKEN — webhook reset demo
+#   FTP_HOST, FTP_USER, FTP_PASS      — akun FTP hosting (FTP_PASS = Variable ter-mask)
+#   FTP_PATH                          — folder target, mis. /public_html
 #
-# Buat Schedule: Build > Pipeline schedules > New: cron "0 2 * * *" (pukul 02:00),
-# jalankan di branch main, dan biarkan hanya job ini yang tereksekusi.
+# Schedule reset: Build > Pipeline schedules > cron "0 2 * * *" di branch main.
 
 stages:
+  - paket
+  - deploy
   - demo
 
+# ---------- 1) Bangun paket (artifact ZIP, dijalankan manual) ----------
+paket-vendor:
+  stage: paket
+  image: composer:2
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+  script:
+    - composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+    - cd vendor && zip -rq ../vendor.zip . && cd ..
+  artifacts:
+    paths:
+      - vendor.zip
+    expire_in: 7 days
+  timeout: 10 minutes
+
+paket-aset:
+  stage: paket
+  image: node:22-alpine
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+  script:
+    - apk add --no-cache zip
+    - npm ci --no-audit --no-fund --legacy-peer-deps
+    - npm run build
+    - cd public && zip -rq ../aset.zip build index.php .htaccess && cd ..
+  artifacts:
+    paths:
+      - aset.zip
+    expire_in: 7 days
+  timeout: 15 minutes
+
+# ---------- 2) Unggah paket ke hosting via FTP (manual) ----------
+deploy-ftp:
+  stage: deploy
+  image: alpine:3.20
+  rules:
+    - if: '$FTP_HOST != null && $FTP_USER != null && $FTP_PATH != null'
+    - when: manual
+      allow_failure: true
+  before_script:
+    - apk add --no-cache lftp
+  script:
+    - test -n "$FTP_HOST" && test -n "$FTP_USER" || (echo "Isi variabel FTP_HOST/FTP_USER/FTP_PASS/FTP_PATH dulu."; exit 1)
+    - lftp -u "$FTP_USER","$FTP_PASS" "$FTP_HOST" -e "set ftp:ssl-force true; set ssl:verify-certificate false; cd $FTP_PATH; put vendor.zip; put aset.zip; bye"
+  timeout: 15 minutes
+
+# ---------- 3) Pemicu reset harian lewat webhook ----------
 demo-reset-harian:
   stage: demo
   image: curlimages/curl:latest
