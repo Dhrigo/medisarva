@@ -6,6 +6,8 @@ use App\Enums\Bedah\StatusOperasi;
 use App\Exceptions\OperasiException;
 use App\Http\Controllers\Controller;
 use App\Models\Bedah\Operasi;
+use App\Models\Module\Pemdaftaran\Pendaftaran;
+use App\Models\Module\SDM\Dokter;
 use App\Services\Bedah\LayananOperasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -44,7 +46,18 @@ class Operasi_Controller extends Controller
     {
         Gate::authorize('bedah.operasi_create');
 
-        return Inertia::render('module/bedah/operasi/create');
+        return Inertia::render('module/bedah/operasi/create', [
+            'pendaftarans' => Pendaftaran::query()
+                ->with('pasien:id,nama,no_rm')
+                ->where('final_hasil', true)
+                ->latest('id')
+                ->limit(50)
+                ->get(['id', 'pasien_id', 'nomor_register']),
+            'dokters' => Dokter::query()
+                ->orderBy('nama')
+                ->limit(100)
+                ->get(['id', 'nama', 'kode']),
+        ]);
     }
 
     public function store(Request $request)
