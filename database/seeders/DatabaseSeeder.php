@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             GcsSeeder::class,
             DataMasterUmumSeeder::class,
             DataMasterMedisSeeder::class,
+            AkunUjiSeeder::class,
             ProvincesSeeder::class,
             CitiesSeeder::class,
             DistrictsSeeder::class,

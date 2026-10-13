@@ -4,6 +4,12 @@ use App\Http\Controllers\Bedah\Operasi_Controller;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Gudang\GudangBarang_Controller;
 use App\Http\Controllers\Gudang\Opname_Controller;
+use App\Http\Controllers\Master\Frekuensi_Controller;
+use App\Http\Controllers\Master\GroupLab_Controller;
+use App\Http\Controllers\Master\Metadata_Controller;
+use App\Http\Controllers\Master\Paket_Controller;
+use App\Http\Controllers\Master\Penjamin_Master_Controller;
+use App\Http\Controllers\Master\Tarif_Controller;
 use App\Http\Controllers\Module\Antrian\Antrian_Controller;
 use App\Http\Controllers\Module\Antrian\Monitor_Controller;
 use App\Http\Controllers\Module\Apotek\Apotek_Controller;
@@ -35,14 +41,14 @@ use App\Http\Controllers\Module\Master\Data\Medis\Htt_Pemeriksaan_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Htt_Subpemeriksaan_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Icd10_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Icd9_Controller;
+// use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Inventaris_Controller;
+// use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Obat_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Instruksi_Obat_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Jenis_Diet_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Kategori_Tindakan_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Laboratorium_Bidang_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Laboratorium_Sub_Bidang_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Makanan_Controller;
-// use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Inventaris_Controller;
-// use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Obat_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Penggunaan_Obat_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Poli_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Radiologi_Controller;
@@ -332,6 +338,60 @@ Route::middleware(['auth'])->prefix('datamaster')->as('datamaster.')->group(func
         Route::post('/kategori-tindakan', [Kategori_Tindakan_Controller::class, 'store'])->name('kategori-tindakan.store');
         Route::put('/kategori-tindakan/{id}', [Kategori_Tindakan_Controller::class, 'update'])->name('kategori-tindakan.update');
         Route::delete('/kategori-tindakan/{id}', [Kategori_Tindakan_Controller::class, 'destroy'])->name('kategori-tindakan.destroy');
+
+        // ---- Matriks tarif reguler (nomor SK terkunci, temuan #16) ----
+        Route::get('/tarif/tindakan', [Tarif_Controller::class, 'tindakanIndex'])->name('tarif.tindakan.index');
+        Route::post('/tarif/tindakan', [Tarif_Controller::class, 'tindakanStore'])->name('tarif.tindakan.store');
+        Route::delete('/tarif/tindakan/{tarif}', [Tarif_Controller::class, 'tindakanDestroy'])->name('tarif.tindakan.destroy');
+        Route::get('/tarif/administrasi', [Tarif_Controller::class, 'administrasiIndex'])->name('tarif.administrasi.index');
+        Route::post('/tarif/administrasi', [Tarif_Controller::class, 'administrasiStore'])->name('tarif.administrasi.store');
+        Route::delete('/tarif/administrasi/{tarif}', [Tarif_Controller::class, 'administrasiDestroy'])->name('tarif.administrasi.destroy');
+        Route::get('/tarif/ruang', [Tarif_Controller::class, 'ruangIndex'])->name('tarif.ruang.index');
+        Route::post('/tarif/ruang', [Tarif_Controller::class, 'ruangStore'])->name('tarif.ruang.store');
+        Route::delete('/tarif/ruang/{tarif}', [Tarif_Controller::class, 'ruangDestroy'])->name('tarif.ruang.destroy');
+        Route::get('/tarif/o2', [Tarif_Controller::class, 'o2Index'])->name('tarif.o2.index');
+        Route::post('/tarif/o2', [Tarif_Controller::class, 'o2Store'])->name('tarif.o2.store');
+        Route::delete('/tarif/o2/{tarif}', [Tarif_Controller::class, 'o2Destroy'])->name('tarif.o2.destroy');
+        Route::get('/tarif/farmasi', [Tarif_Controller::class, 'farmasiIndex'])->name('tarif.farmasi.index');
+        Route::post('/tarif/farmasi', [Tarif_Controller::class, 'farmasiStore'])->name('tarif.farmasi.store');
+        Route::delete('/tarif/farmasi/{tarif}', [Tarif_Controller::class, 'farmasiDestroy'])->name('tarif.farmasi.destroy');
+
+        // ---- Paket layanan + distribusi tarif ----
+        Route::get('/paket', [Paket_Controller::class, 'index'])->name('paket.index');
+        Route::post('/paket', [Paket_Controller::class, 'store'])->name('paket.store');
+        Route::post('/paket/{paket}/detil', [Paket_Controller::class, 'tambahDetil'])->name('paket.detil.store');
+        Route::post('/paket/{paket}/distribusi', [Paket_Controller::class, 'distribusiStore'])->name('paket.distribusi.store');
+        Route::post('/paket/{paket}/nonaktifkan', [Paket_Controller::class, 'nonaktifkan'])->name('paket.nonaktifkan');
+
+        // ---- Frekuensi aturan resep ----
+        Route::get('/frekuensi', [Frekuensi_Controller::class, 'frekuensiIndex'])->name('frekuensi.index');
+        Route::post('/frekuensi', [Frekuensi_Controller::class, 'frekuensiStore'])->name('frekuensi.store');
+        Route::delete('/frekuensi/{frekuensi}', [Frekuensi_Controller::class, 'frekuensiDestroy'])->name('frekuensi.destroy');
+        Route::get('/frekuensi-kategori', [Frekuensi_Controller::class, 'kategoriIndex'])->name('frekuensi-kategori.index');
+        Route::post('/frekuensi-kategori', [Frekuensi_Controller::class, 'kategoriStore'])->name('frekuensi-kategori.store');
+        Route::delete('/frekuensi-kategori/{kategori}', [Frekuensi_Controller::class, 'kategoriDestroy'])->name('frekuensi-kategori.destroy');
+
+        // ---- Master penjamin (margin, ruangan, jenis peserta) ----
+        Route::get('/margin-farmasi', [Penjamin_Master_Controller::class, 'marginFarmasiIndex'])->name('margin-farmasi.index');
+        Route::post('/margin-farmasi', [Penjamin_Master_Controller::class, 'marginFarmasiStore'])->name('margin-farmasi.store');
+        Route::delete('/margin-farmasi/{margin}', [Penjamin_Master_Controller::class, 'marginFarmasiDestroy'])->name('margin-farmasi.destroy');
+        Route::get('/penjamin-ruangan', [Penjamin_Master_Controller::class, 'penjaminRuanganIndex'])->name('penjamin-ruangan.index');
+        Route::post('/penjamin-ruangan', [Penjamin_Master_Controller::class, 'penjaminRuanganStore'])->name('penjamin-ruangan.store');
+        Route::delete('/penjamin-ruangan/{ruangan}', [Penjamin_Master_Controller::class, 'penjaminRuanganDestroy'])->name('penjamin-ruangan.destroy');
+        Route::get('/jenis-peserta-penjamin', [Penjamin_Master_Controller::class, 'jenisPesertaIndex'])->name('jenis-peserta.index');
+        Route::post('/jenis-peserta-penjamin', [Penjamin_Master_Controller::class, 'jenisPesertaStore'])->name('jenis-peserta.store');
+        Route::delete('/jenis-peserta-penjamin/{jenisPeserta}', [Penjamin_Master_Controller::class, 'jenisPesertaDestroy'])->name('jenis-peserta.destroy');
+
+        // ---- Group laboratorium ----
+        Route::get('/group-lab', [GroupLab_Controller::class, 'index'])->name('group-lab.index');
+        Route::post('/group-lab', [GroupLab_Controller::class, 'store'])->name('group-lab.store');
+        Route::post('/group-lab/{group}/item', [GroupLab_Controller::class, 'tambahItem'])->name('group-lab.item.store');
+        Route::delete('/group-lab/{group}/item/{item}', [GroupLab_Controller::class, 'destroyItem'])->name('group-lab.item.destroy');
+
+        // ---- Metadata master umum (snomed, ICD-O, negara, dst.) ----
+        Route::get('/metadata/{kategori}', [Metadata_Controller::class, 'index'])->name('metadata.index');
+        Route::post('/metadata/{kategori}', [Metadata_Controller::class, 'store'])->name('metadata.store');
+        Route::delete('/metadata/{kategori}/{id}', [Metadata_Controller::class, 'destroy'])->name('metadata.destroy');
     });
 
     // Grup untuk Gudang
