@@ -34,6 +34,8 @@ stages:
 build-vendor:
   stage: build
   tags: [vps-demo]
+  # Push baru otomatis membatalkan build basi dari push sebelumnya.
+  interruptible: true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "push"'
   script:
@@ -49,6 +51,7 @@ build-vendor:
 build-assets:
   stage: build
   tags: [vps-demo]
+  interruptible: true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "push"'
   script:
