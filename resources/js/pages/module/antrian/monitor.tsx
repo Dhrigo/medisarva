@@ -93,7 +93,6 @@ function Monitor({ settings, loket_filter, category_label, initialQueueData }: M
 
             // Only trigger if this is a NEW announcement we haven't processed yet
             if (antrianNumber !== lastProcessedAntrianRef.current) {
-                console.log("Triggering Announcement for:", antrianNumber);
 
                 // Add to queue
                 setNotificationQueue(prev => [...prev, announceData]);
@@ -167,7 +166,6 @@ function Monitor({ settings, loket_filter, category_label, initialQueueData }: M
                     finishAnnouncement();
                 };
 
-                console.log('Speaking:', speechText);
                 window.speechSynthesis.speak(utterance);
             };
 
@@ -198,7 +196,6 @@ function Monitor({ settings, loket_filter, category_label, initialQueueData }: M
             const utterance = new SpeechSynthesisUtterance('');
             window.speechSynthesis.speak(utterance);
             setAudioEnabled(true);
-            console.log('Audio enabled');
         }
     };
 

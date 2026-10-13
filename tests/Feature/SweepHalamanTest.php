@@ -86,7 +86,7 @@ final class SweepHalamanTest extends TestCase
 
             if ($status >= 500) {
                 $galat[] = $laman.' => '.$status;
-            } elseif ($status === 500 || $status === 419) {
+            } elseif ($status === 419) {
                 $mungkar[] = $laman.' => '.$status;
             }
         }
@@ -96,5 +96,6 @@ final class SweepHalamanTest extends TestCase
         fwrite(STDERR, 'MENUNGGU-419: '.implode(' | ', $mungkar).PHP_EOL);
 
         $this->assertSame([], $galat, 'Halaman-peceksak melayani bila ini tidak kosong.');
+        $this->assertSame([], $mungkar, 'Halaman 419 (CSRF/sesi) — konfigurasi middleware perlu diperiksa.');
     }
 }
