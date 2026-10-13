@@ -53,32 +53,57 @@ return [
         'tanpa_rm' => env('SATU_SEHAT_TANPA_RM', false),
     ],
 
+    // Limang sub-layanan Kemenkes kini berada di satu portal RS Online
+    // (sirs.kemkes.go.id). Masing-masing mengamanatkan dua bentuk kredensial:
+    //   skema=xid    → pasangan X-Id + X-Key (pola lama SIMGOS)
+    //   skema=basic  → KEMKES_*_USER + KEMKES_*_PASS (HTTP Basic Apigility)
+    //   skema=bearer → KEMKES_*_TOKEN
     'kemkes' => [
         'timeout' => env('KEMKES_TIMEOUT', 30),
         'sirs' => env('KEMKES_SIRS_URL') ? [
             'url' => env('KEMKES_SIRS_URL'),
+            'skema' => env('KEMKES_SIRS_SKEMA', 'xid'),
             'id' => env('KEMKES_SIRS_ID'),
             'key' => env('KEMKES_SIRS_KEY'),
+            'user' => env('KEMKES_SIRS_USER'),
+            'pass' => env('KEMKES_SIRS_PASS'),
+            'token' => env('KEMKES_SIRS_TOKEN'),
         ] : null,
         'siranap' => env('KEMKES_SIRANAP_URL') ? [
             'url' => env('KEMKES_SIRANAP_URL'),
+            'skema' => env('KEMKES_SIRANAP_SKEMA', 'xid'),
             'id' => env('KEMKES_SIRANAP_ID'),
             'key' => env('KEMKES_SIRANAP_KEY'),
+            'user' => env('KEMKES_SIRANAP_USER'),
+            'pass' => env('KEMKES_SIRANAP_PASS'),
+            'token' => env('KEMKES_SIRANAP_TOKEN'),
         ] : null,
         'sitb' => env('KEMKES_SITB_URL') ? [
             'url' => env('KEMKES_SITB_URL'),
+            'skema' => env('KEMKES_SITB_SKEMA', 'xid'),
             'id' => env('KEMKES_SITB_ID'),
             'key' => env('KEMKES_SITB_KEY'),
+            'user' => env('KEMKES_SITB_USER'),
+            'pass' => env('KEMKES_SITB_PASS'),
+            'token' => env('KEMKES_SITB_TOKEN'),
         ] : null,
         'sisrute' => env('KEMKES_SISRUTE_URL') ? [
             'url' => env('KEMKES_SISRUTE_URL'),
+            'skema' => env('KEMKES_SISRUTE_SKEMA', 'xid'),
             'id' => env('KEMKES_SISRUTE_ID'),
             'key' => env('KEMKES_SISRUTE_KEY'),
+            'user' => env('KEMKES_SISRUTE_USER'),
+            'pass' => env('KEMKES_SISRUTE_PASS'),
+            'token' => env('KEMKES_SISRUTE_TOKEN'),
         ] : null,
         'rsonline' => env('KEMKES_RSONLINE_URL') ? [
             'url' => env('KEMKES_RSONLINE_URL'),
+            'skema' => env('KEMKES_RSONLINE_SKEMA', 'xid'),
             'id' => env('KEMKES_RSONLINE_ID'),
             'key' => env('KEMKES_RSONLINE_KEY'),
+            'user' => env('KEMKES_RSONLINE_USER'),
+            'pass' => env('KEMKES_RSONLINE_PASS'),
+            'token' => env('KEMKES_RSONLINE_TOKEN'),
         ] : null,
     ],
 

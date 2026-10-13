@@ -38,13 +38,31 @@ final class TransportKemkesHttp implements TransportKemkes
         $mulai = microtime(true);
 
         $headers = [];
+        $aktor = null;
 
-        if (! empty($konfig['id'])) {
-            $headers['X-Id'] = (string) $konfig['id'];
-        }
+        // Tiga skema autentikasi per subsistem (kenyataan portal Kemenkes):
+        //  'basic'  → HTTP Basic (RS-Online Apigility);
+        //  'bearer' → Bearer token pembawa sekali saja;
+        //  'xid'    → pasangan header X-Id + X-Key (pola lama SIMGOS).
+        $skema = strtolower((string) ($konfig['skema'] ?? 'xid'));
 
-        if (! empty($konfig['key'])) {
-            $headers['X-Key'] = (string) $konfig['key'];
+        if ($skema === 'basic' && ! empty($konfig['user']) && isset($konfig['pass'])) {
+            $headers['Authorization'] = 'Basic '.base64_encode(
+                $konfig['user'].':'.(string) $konfig['pass'],
+            );
+            $aktor = $konfig['user'];
+        } elseif ($skema === 'bearer' && ! empty($konfig['token'])) {
+            $headers['Authorization'] = 'Bearer '.(string) $konfig['token'];
+            $aktor = 'bearer';
+        } else {
+            if (! empty($konfig['id'])) {
+                $headers['X-Id'] = (string) $konfig['id'];
+            }
+
+            if (! empty($konfig['key'])) {
+                $headers['X-Key'] = (string) $konfig['key'];
+            }
+            $aktor = $konfig['id'] ?? null;
         }
 
         try {
@@ -66,12 +84,13 @@ final class TransportKemkesHttp implements TransportKemkes
             'kemkes-'.$sistem,
             $endpoint,
             'POST',
-            count($headers) > 0 ? ['total' => count($headers)] : null,
+            count($headers) > 0 ? ['skema' => $skema, 'total' => count($headers)] : null,
             $payload,
             $isi,
             $kode,
             $durasi,
             request()?->ip(),
+            $aktor ? null : null,
         );
 
         return ['kod_http' => $kode, 'isi' => $isi];
