@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Saklar Lingkungan Demo
+    |--------------------------------------------------------------------------
+    |
+    | Aktifkan hanya pada server demo. Bila true, perintah demo:reset akan
+    | mengembalikan database ke data awal setiap kali dijalankan (cicin reset
+    | harian lewat schedule/cron/pipeline GitLab terjadwal).
+    |
+    */
+
+    'demo' => env('APP_DEMO', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
