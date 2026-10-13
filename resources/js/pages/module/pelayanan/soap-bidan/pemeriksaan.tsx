@@ -202,6 +202,11 @@ interface TindakanData {
     tarif_dokter: string;
     tarif_perawat: string;
     tarif_total: string;
+    /** Harga terresolusi dari matriks tarif (ada hanya bila sumber 'matriks'). */
+    harga_matriks?: number | null;
+    sumber_tarif?: 'matriks' | 'master';
+    nomor_sk?: string | null;
+    tanggal_sk?: string | null;
 }
 
 interface TindakanItem {
@@ -1343,6 +1348,8 @@ export default function PemeriksaanSoapBidan() {
     }, [soap_dokter]);
 
     // Tindakan state
+    // Jejak SK tindakan terpilih (kepatuhan #16).
+    const [skTindakan, setSkTindakan] = useState<{ nomor: string; tanggal: string } | null>(null);
     const [tindakanData, setTindakanData] = useState({
         kode_tindakan: soap_dokter?.kode_tindakan || '',
         jenis_tindakan: soap_dokter?.jenis_tindakan || '',
@@ -4168,13 +4175,17 @@ export default function PemeriksaanSoapBidan() {
                                                                 value={tindakanData.kode_tindakan}
                                                                 onValueChange={(value) => {
                                                                     const selectedTindakan = tindakan.find((t) => t.kode === value);
+                                                                    // Kepatuhan #16: harga dari matriks tarif SK
+                                                                    // menimpa harga master bila tersedia.
+                                                                    const dariMatriks = selectedTindakan?.sumber_tarif === 'matriks' && selectedTindakan.harga_matriks != null;
                                                                     setTindakanData((prev) => ({
                                                                         ...prev,
                                                                         kode_tindakan: selectedTindakan ? selectedTindakan.kode : '',
                                                                         jenis_tindakan: selectedTindakan ? selectedTindakan.nama : '',
-                                                                        harga: selectedTindakan ? selectedTindakan.tarif_total : '',
+                                                                        harga: selectedTindakan ? String(dariMatriks ? selectedTindakan.harga_matriks : selectedTindakan.tarif_total) : '',
                                                                         manualPricing: false,
                                                                     }));
+                                                                    setSkTindakan(dariMatriks ? { nomor: selectedTindakan?.nomor_sk ?? '', tanggal: selectedTindakan?.tanggal_sk ?? '' } : null);
                                                                 }}
                                                             >
                                                                 <SelectTrigger className="mt-1">
@@ -4203,7 +4214,8 @@ export default function PemeriksaanSoapBidan() {
                                                                     const selected = tindakan.find((t) => t.kode === tindakanData.kode_tindakan);
                                                                     let autoHarga = '';
                                                                     if (selected) {
-                                                                        if (value === 'Dokter') autoHarga = selected.tarif_dokter || '';
+                                                                        if (selected.sumber_tarif === 'matriks' && selected.harga_matriks != null) autoHarga = String(selected.harga_matriks);
+                                                                        else if (value === 'Dokter') autoHarga = selected.tarif_dokter || '';
                                                                         else if (value === 'Perawat') autoHarga = selected.tarif_perawat || '';
                                                                         else if (value === 'Dokter, Perawat') autoHarga = selected.tarif_total || '';
                                                                         else autoHarga = '';
@@ -4240,7 +4252,9 @@ export default function PemeriksaanSoapBidan() {
                                                                                 );
                                                                                 let autoHarga = '';
                                                                                 if (selected) {
-                                                                                    if (tindakanData.jenis_pelaksana === 'Dokter')
+                                                                                    if (selected.sumber_tarif === 'matriks' && selected.harga_matriks != null)
+                                                                                        autoHarga = String(selected.harga_matriks);
+                                                                                    else if (tindakanData.jenis_pelaksana === 'Dokter')
                                                                                         autoHarga = selected.tarif_dokter || '';
                                                                                     else if (tindakanData.jenis_pelaksana === 'Perawat')
                                                                                         autoHarga = selected.tarif_perawat || '';
@@ -4272,6 +4286,18 @@ export default function PemeriksaanSoapBidan() {
                                                                     }
                                                                 />
                                                             </div>
+                                                            {/* Jejak kepatuhan harga reguler (#16). */}
+                                                            <p className="mt-1 text-xs">
+                                                                {skTindakan ? (
+                                                                    <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-emerald-600 dark:text-emerald-400">
+                                                                        Tarif SK {skTindakan.nomor} ({skTindakan.tanggal})
+                                                                    </span>
+                                                                ) : tindakanData.kode_tindakan ? (
+                                                                    <span className="rounded bg-amber-500/10 px-2 py-0.5 text-amber-600 dark:text-amber-400">
+                                                                        Tanpa SK — harga master
+                                                                    </span>
+                                                                ) : null}
+                                                            </p>
                                                         </div>
                                                     </div>
                                                     {/* Keterangan dihapus sesuai permintaan */}
