@@ -30,6 +30,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Token Webhook Reset Demo
+    |--------------------------------------------------------------------------
+    |
+    | Dipakai pemicu luar (mis. pipeline GitLab terjadwal atau panel lain)
+    | untuk memanggil POST /demo-one/webhook-reset dengan header
+    | X-Demo-Token. Kosong artinya webhook dimatikan.
+    |
+    */
+
+    'demo_reset_token' => env('APP_DEMO_RESET_TOKEN', ''),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

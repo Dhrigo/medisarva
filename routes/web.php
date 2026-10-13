@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Bedah\Operasi_Controller;
 use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\Demo\Webhook_Reset_Controller;
 use App\Http\Controllers\Gudang\GudangBarang_Controller;
 use App\Http\Controllers\Gudang\Opname_Controller;
 use App\Http\Controllers\Master\Frekuensi_Controller;
@@ -447,6 +448,10 @@ Route::middleware(['auth'])->prefix('datamaster')->as('datamaster.')->group(func
 Route::get('/', function () {
     return redirect()->route('login'); // Redirect ke route login
 })->name('home');
+
+// Pemicu reset demo dari luar (pipeline GitLab terjadwal, panel, dsb.).
+// Tanpa middleware auth — dipengaman lewat token X-Demo-Token di controller.
+Route::post('/demo/reset-webhook', [Webhook_Reset_Controller::class, 'reset']);
 
 Route::middleware(['auth', 'verified'])->prefix('pasien')->as('pasien.')->group(
     function () {

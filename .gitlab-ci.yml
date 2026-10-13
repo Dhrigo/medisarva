@@ -1,0 +1,29 @@
+# CI GitLab untuk demo gratis.
+#
+# Set variabel protect di GitLab > Settings > CI/CD > Variables:
+#   DEMO_RESET_URL     — URL publik server demo, mis. https://medisarva.tinyk.link
+#   DEMO_RESET_TOKEN   — samadengan APP_DEMO_RESET_TOKEN di .env server demo
+#
+# Pipeline berjadwal (Schedule string cron) mengirim POST ke webhook reset.
+# Job hanya jalan bila kedua variabel ada — di repo lain isi tidak bocor.
+#
+# Buat Schedule: Build > Pipeline schedules > New: cron "0 2 * * *" (pukul 02:00),
+# jalankan di branch main, dan biarkan hanya job ini yang tereksekusi.
+
+stages:
+  - demo
+
+demo-reset-harian:
+  stage: demo
+  image: curlimages/curl:latest
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $DEMO_RESET_URL != null && $DEMO_RESET_TOKEN != null'
+  script:
+    - >
+      curl -sS -X POST "${DEMO_RESET_URL}/demo/reset-webhook"
+      -H "Accept: application/json"
+      -H "X-Demo-Token: ${DEMO_RESET_TOKEN}"
+      -H "Content-Length: 0"
+      --max-time 540
+      -w "\nHTTP-%{http_code}\n"
+  timeout: 10 minutes

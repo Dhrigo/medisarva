@@ -16,6 +16,7 @@ class HandleCsrfToken extends Middleware
     protected $except = [
         'api/*',
         'webhook/*',
+        'demo/reset-webhook',
         'datamaster/gudang/daftar-obat*',
     ];
 
