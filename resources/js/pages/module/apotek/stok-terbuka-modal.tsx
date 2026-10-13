@@ -269,5 +269,11 @@ function StokTerbukaModal({ open, onClose, mode, stokTerbuka, obatList }: StokTe
 
 export default function BungkusStokTerbukaModal(props: Record<string, unknown>): React.JSX.Element {
     const isi = StokTerbukaModal(props as never);
-    return <AppLayout>{isi}</AppLayout>;
+    return (
+            <AppLayout>
+                <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
+                    {isi}
+                </div>
+            </AppLayout>
+        );
 }

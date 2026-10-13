@@ -399,5 +399,11 @@ function PelayananSoPerawat() {
 
 export default function BungkusPelayananSoPerawat(props: Record<string, unknown>): React.JSX.Element {
     const isi = PelayananSoPerawat();
-    return <AppLayout>{isi}</AppLayout>;
+    return (
+            <AppLayout>
+                <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
+                    {isi}
+                </div>
+            </AppLayout>
+        );
 }
