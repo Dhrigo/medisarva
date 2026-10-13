@@ -835,6 +835,13 @@ class MJKN_Controller extends Controller
             'kewarganegaraan' => 'wni',
             'rt' => $data['rt'],
             'rw' => $data['rw'],
+            // Kode wilayah untuk FHIR (Satu Sehat) — bila JKN tidak kirim, tetap
+            // memungkinkan pasien dari MJKN dikirim ke IHS tanpa pengisian ulang.
+            'provinsi_kode' => $data['kodeprop'] ?? null,
+            'kabupaten_kode' => $data['kodedati2'] ?? null,
+            'kecamatan_kode' => $data['kodekec'] ?? null,
+            'desa_kode' => $data['kodekel'] ?? null,
+            'kode_pos' => $data['kodepos'] ?? null,
             'verifikasi' => '1',
         ]);
 

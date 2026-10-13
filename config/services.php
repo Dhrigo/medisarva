@@ -45,6 +45,12 @@ return [
         'client_id' => env('SATU_SEHAT_CLIENT_ID'),
         'client_secret' => env('SATU_SEHAT_CLIENT_SECRET'),
         'timeout' => env('SATU_SEHAT_TIMEOUT', 30),
+        'org_id' => env('SATU_SEHAT_ORG_ID'),
+
+        // Sandbox Satu Sehat: validator menolak identifier pasien-fasilitas
+        // ("Invalid identifiers"). Untuk uji sandbox, aktifkan saklar ini agar
+        // POST Patient hanya membawa NIK. Produksi tetap membawa keduanya.
+        'tanpa_rm' => env('SATU_SEHAT_TANPA_RM', false),
     ],
 
     'kemkes' => [

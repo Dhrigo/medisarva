@@ -5,6 +5,8 @@ namespace App\Services\Kemkes;
 use App\Models\Lab\LabHasil;
 use App\Models\Module\Pasien\Pasien;
 use App\Models\Module\Pemdaftaran\Pendaftaran;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Pembentuk payload FHIR R4 untuk Satu Sehat.
@@ -43,15 +45,23 @@ final readonly class SintesisFhir
             ];
         }
 
-        $identifier[] = [
-            'system' => self::SISTEM_RM,
-            'value' => (string) $pasien->no_rm,
-            'use' => 'official',
-        ];
+        // Identifier fasilitas (RM) wajib di IHS produksi; sandbox Satu Sehat
+        // menolaknya — saklar tanpa_rm melepas identifier tersebut khusus uji.
+        if (! config('services.satu_sehat.tanpa_rm', false) || config('app.env') === 'production') {
+            $identifier[] = [
+                'system' => self::SISTEM_RM,
+                'value' => (string) $pasien->no_rm,
+                'use' => 'official',
+            ];
+        }
+
+        $telepon = trim((string) ($pasien->telepon ?? ''));
+        $alamat = $this->alamatLengkap($pasien);
 
         $payload = [
             'resourceType' => 'Patient',
             'identifier' => $identifier,
+            'active' => true,
             'name' => [
                 [
                     'use' => 'official',
@@ -60,8 +70,19 @@ final readonly class SintesisFhir
             ],
         ];
 
-        if ($pasien->jenis_kelamin !== null) {
-            $payload['gender'] = $pasien->jenis_kelamin === 'L' ? 'male' : 'female';
+        // Profil Satu Sehat menuntut elemen wajib ini tersedia bila datanya ada,
+        // belakangan validator 400 menolak payload tanpa gender/birthDate.
+        $kelamin = strtoupper((string) ($pasien->jenis_kelamin ?: $pasien->seks ?? ''));
+        if (in_array($kelamin, ['L', '1', 'MALE', 'LELAKI'], true)) {
+            $payload['gender'] = 'male';
+        } elseif (in_array($kelamin, ['P', '2', 'FEMALE', 'PEREMPUAN'], true)) {
+            $payload['gender'] = 'female';
+        }
+
+        if ($telepon !== '') {
+            $payload['telecom'] = [
+                ['system' => 'phone', 'value' => $telepon, 'use' => 'mobile'],
+            ];
         }
 
         if ($pasien->tanggal_lahir !== null) {
@@ -70,7 +91,90 @@ final readonly class SintesisFhir
                 : (string) $pasien->tanggal_lahir;
         }
 
+        if ($alamat !== []) {
+            $payload['address'] = $alamat;
+        }
+
+        // Validator IHS menuntut multipleBirthBoolean tersedia — contoh resmi
+        // Satu Sehat memakai true sebagai nilai bawaan.
+        $payload['multipleBirthBoolean'] = true;
+
+        // Managing organization wajib bagi sinkronisasi IHS.
+        $orgId = (string) config('services.satu_sehat.org_id', '');
+        if ($orgId !== '') {
+            $payload['managingOrganization'] = ['reference' => 'Organization/'.$orgId];
+        }
+
         return $payload;
+    }
+
+    /**
+     * Address FHIR lengkap: baris alamat + nama prov/kab/kec/desa dibaca dari
+     * tabel Laravolt via kode. Bentuk mengikuti contoh payload resmi Satu Sehat
+     * (line array + extension kabupaten/kecamatan/desa).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function alamatLengkap(Pasien $pasien): array
+    {
+        // Tidak ada alamat sama sekali → jangan kicau; address sah dikosongkan.
+        $punya = trim((string) ($pasien->alamat ?? '')) !== ''
+            || trim((string) ($pasien->rt ?? '')) !== ''
+            || trim((string) ($pasien->rw ?? '')) !== ''
+            || trim((string) ($pasien->kode_pos ?? '')) !== '';
+
+        if (! $punya) {
+            return [];
+        }
+
+        $baris = trim(implode(' ', array_filter([
+            (string) ($pasien->alamat ?? '') !== '' ? (string) $pasien->alamat : 'Alamat tanpa jalan',
+            trim((string) ($pasien->rt ?? '')) !== '' ? 'RT '.$pasien->rt : '',
+            trim((string) ($pasien->rw ?? '')) !== '' ? 'RW '.$pasien->rw : '',
+        ], fn (string $s): bool => $s !== '')));
+
+        // Tabel wilayah milik laravolt/indonesia versi ini: indonesia_* (
+        // provinces/cities/districts/villages).
+        $provinsi = Schema::hasTable('indonesia_provinces') && (string) ($pasien->provinsi_kode ?? '') !== ''
+            ? DB::table('indonesia_provinces')->where('code', (string) $pasien->provinsi_kode)->value('name') : null;
+        $kabupaten = Schema::hasTable('indonesia_cities') && (string) ($pasien->kabupaten_kode ?? '') !== ''
+            ? DB::table('indonesia_cities')->where('code', (string) $pasien->kabupaten_kode)->value('name') : null;
+        $kecamatan = Schema::hasTable('indonesia_districts') && (string) ($pasien->kecamatan_kode ?? '') !== ''
+            ? DB::table('indonesia_districts')->where('code', (string) $pasien->kecamatan_kode)->value('name') : null;
+        $desa = Schema::hasTable('indonesia_villages') && (string) ($pasien->desa_kode ?? '') !== ''
+            ? DB::table('indonesia_villages')->where('code', (string) $pasien->desa_kode)->value('name') : null;
+
+        // administrativeCode = tautan wilayah resmi Satu Sehat: nested extension
+        // province/city/district/village memakai nilai KODE, bukan nama.
+        $subKode = [];
+        foreach ([
+            ['province', (string) ($pasien->provinsi_kode ?? '')],
+            ['city', (string) ($pasien->kabupaten_kode ?? '')],
+            ['district', (string) ($pasien->kecamatan_kode ?? '')],
+            ['village', (string) ($pasien->desa_kode ?? '')],
+        ] as [$url, $nilai]) {
+            if ($nilai !== '') {
+                $subKode[] = ['url' => $url, 'valueCode' => $nilai];
+            }
+        }
+
+        $address = [
+            'use' => 'home',
+            'line' => array_values(array_filter([$baris])),
+            'postalCode' => (string) ($pasien->kode_pos ?? ''),
+            'country' => 'ID',
+        ];
+
+        if ($subKode !== []) {
+            $address['extension'] = [
+                [
+                    'url' => 'https://fhir.kemkes.go.id/r4/StructureDefinition/administrativeCode',
+                    'extension' => $subKode,
+                ],
+            ];
+        }
+
+        return [$address];
     }
 
     /**
