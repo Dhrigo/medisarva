@@ -31,7 +31,11 @@ use App\Models\Module\Pelayanan\Pelayanan_Soap_Konfirmasi_File;
 use App\Models\Module\Pelayanan\Pelayanan_status;
 use App\Models\Module\Pemdaftaran\Pendaftaran;
 use App\Models\Module\Pemdaftaran\Pendaftaran_status;
+use App\Models\Module\SDM\Dokter;
+use App\Models\Settings\Web_Setting;
 use App\Services\PelayananStatusService;
+use App\Services\Tarif\PenarikTarif;
+use App\Traits\AtomicLock;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -81,7 +85,7 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
                     if ($pelayananForMeta) {
                         $dokterName = optional(optional($pelayananForMeta->dokter)->namauser)->name
                             ?? (optional($pelayananForMeta->dokter)->nama ?? null);
-                        $klinikName = optional(\App\Models\Settings\Web_Setting::first())->nama;
+                        $klinikName = optional(Web_Setting::first())->nama;
                         if (! empty($dokterName)) {
                             $historyData['history']['dokter_name'] = $dokterName;
                             $historyData['history']['data']['dokter_name'] = $dokterName;
@@ -120,7 +124,7 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
 
             // Ambil ID bidan/dokter berdasarkan user yang login
             $userId = Auth::id();
-            $bidan = \App\Models\Module\SDM\Dokter::where('users', $userId)->first();
+            $bidan = Dokter::where('users', $userId)->first();
 
             // Ambil data dari Pelayanan, difilter poli KIA dan status perawat selesai
             $query = Pelayanan::with(['pasien', 'poli', 'dokter.namauser', 'pendaftaran.penjamin'])
@@ -157,7 +161,7 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
 
             // Cek apakah pasien memiliki ICD-10 dengan perlu_rujuk = 'YA'
             // Menggunakan Icd Bidan
-            $perluRujuk = \App\Models\Module\Pelayanan\Pelayanan_Soap_Bidan_Icd::whereIn('no_rawat', $nomorRegisters)
+            $perluRujuk = Pelayanan_Soap_Bidan_Icd::whereIn('no_rawat', $nomorRegisters)
                 ->whereHas('icd10', function ($q) {
                     $q->where('perlu_rujuk', 'YA');
                 })
@@ -394,8 +398,13 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
             $jenisDiet = Jenis_Diet::all();
             $makanan = Makanan::all();
 
-            // Get Tindakan master data
-            $tindakan = Tindakan::all();
+            // Get Tindakan master data — harga dari matriks tarif SK dulu
+            // (kepatuhan #16), master tindakan hanya fallback.
+            $tindakan = app(PenarikTarif::class)
+                ->lengkapiHarga(
+                    Tindakan::query()->orderBy('nama')->get(),
+                    optional(optional($pelayanan->pendaftaran)->penjamin)->id,
+                );
 
             // Get Alergi master data
             $alergiData = Alergi::all();
@@ -766,7 +775,7 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
                     'payload' => $databpjsws,
                 ]);
                 $bpjsUpdateResponse = $this->WsPcareController->update_antrian($databpjsws);
-                if ($bpjsUpdateResponse instanceof \Illuminate\Http\JsonResponse) {
+                if ($bpjsUpdateResponse instanceof JsonResponse) {
                     $bpjsUpdateBody = $bpjsUpdateResponse->getData(true);
                     Log::info('BPJS (bidan) update_antrian response', [
                         'no_rawat' => $validated['no_rawat'] ?? null,
@@ -830,7 +839,7 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
                     'payload' => $databpjs,
                 ]);
                 $bpjsAddResponse = $this->PcareController->add_pendaftaran($databpjs);
-                if ($bpjsAddResponse instanceof \Illuminate\Http\JsonResponse) {
+                if ($bpjsAddResponse instanceof JsonResponse) {
                     $bpjsAddBody = $bpjsAddResponse->getData(true);
                     Log::info('BPJS (bidan) add_pendaftaran response', [
                         'no_rawat' => $validated['no_rawat'] ?? null,
@@ -1357,7 +1366,7 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
             }
 
             // Tandai bidan selesai penuh (Status 4)
-            app(\App\Services\PelayananStatusService::class)->tandaiBidanSelesaiPenuh($nomor_register);
+            app(PelayananStatusService::class)->tandaiBidanSelesaiPenuh($nomor_register);
 
             return response()->json([
                 'success' => true,
@@ -1422,7 +1431,7 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
     /**
      * Handle bidan hadir (panggil pasien)
      */
-    use \App\Traits\AtomicLock;
+    use AtomicLock;
 
     public function hadirBidan(string $norawat): JsonResponse
     {

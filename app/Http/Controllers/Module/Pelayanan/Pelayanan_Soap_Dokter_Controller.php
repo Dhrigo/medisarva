@@ -29,7 +29,11 @@ use App\Models\Module\Pelayanan\Pelayanan_Soap_Konfirmasi;
 use App\Models\Module\Pelayanan\Pelayanan_Soap_Konfirmasi_File;
 use App\Models\Module\Pelayanan\Pelayanan_status;
 use App\Models\Module\Pemdaftaran\Pendaftaran;
+use App\Models\Module\SDM\Dokter;
+use App\Models\Settings\Web_Setting;
 use App\Services\PelayananStatusService;
+use App\Services\Tarif\PenarikTarif;
+use App\Traits\AtomicLock;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -183,7 +187,7 @@ class Pelayanan_Soap_Dokter_Controller extends Controller
             // Fire and forget; log jika error
             // Fire and forget;
             try {
-                (new Pcare_Controller())->add_rujukan($payload);
+                (new Pcare_Controller)->add_rujukan($payload);
             } catch (\Throwable $bpjsEx) {
                 // ignore
             }
@@ -213,13 +217,13 @@ class Pelayanan_Soap_Dokter_Controller extends Controller
             try {
                 $noRawatForLookup = $historyData['history']['no_rawat'] ?? '';
                 if (! empty($noRawatForLookup)) {
-                    $pelayananForMeta = \App\Models\Module\Pelayanan\Pelayanan::with(['dokter.namauser'])
+                    $pelayananForMeta = Pelayanan::with(['dokter.namauser'])
                         ->where('nomor_register', $noRawatForLookup)
                         ->first();
                     if ($pelayananForMeta) {
                         $dokterName = optional(optional($pelayananForMeta->dokter)->namauser)->name
                             ?? (optional($pelayananForMeta->dokter)->nama ?? null);
-                        $klinikName = optional(\App\Models\Settings\Web_Setting::first())->nama;
+                        $klinikName = optional(Web_Setting::first())->nama;
                         if (! empty($dokterName)) {
                             $historyData['history']['dokter_name'] = $dokterName;
                             $historyData['history']['data']['dokter_name'] = $dokterName;
@@ -253,7 +257,7 @@ class Pelayanan_Soap_Dokter_Controller extends Controller
 
             // Ambil ID dokter berdasarkan user yang login
             $userId = Auth::id();
-            $dokter = \App\Models\Module\SDM\Dokter::where('users', $userId)->first();
+            $dokter = Dokter::where('users', $userId)->first();
 
             $query = Pelayanan::with(['pasien', 'poli', 'dokter.namauser', 'pendaftaran.penjamin'])
                 ->whereDate('tanggal_kujungan', '=', $today)
@@ -589,8 +593,13 @@ class Pelayanan_Soap_Dokter_Controller extends Controller
             $jenisDiet = Jenis_Diet::all();
             $makanan = Makanan::all();
 
-            // Get Tindakan master data
-            $tindakan = Tindakan::all();
+            // Get Tindakan master data — harga dari matriks tarif SK dulu
+            // (kepatuhan #16), master tindakan hanya fallback.
+            $tindakan = app(PenarikTarif::class)
+                ->lengkapiHarga(
+                    Tindakan::query()->orderBy('nama')->get(),
+                    optional(optional($pelayanan->pendaftaran)->penjamin)->id,
+                );
 
             // Get Alergi master data
             $alergiData = Alergi::all();
@@ -1450,7 +1459,7 @@ class Pelayanan_Soap_Dokter_Controller extends Controller
     /**
      * Mark doctor as present/started (hadir/berjalan)
      */
-    use \App\Traits\AtomicLock;
+    use AtomicLock;
 
     /**
      * Mark doctor as present/started (hadir/berjalan)
@@ -1476,15 +1485,15 @@ class Pelayanan_Soap_Dokter_Controller extends Controller
                 }
 
                 // Tandai dokter mulai memeriksa dan set timestamp panggil dokter, serta kunci perawat final (3)
-                $pelayananStatusService = new \App\Services\PelayananStatusService;
+                $pelayananStatusService = new PelayananStatusService;
                 $pelayananStatusService->setDokterHadir($nomor_register);
 
-            // Bridging BPJS Antrean: status 2 (sedang dilayani dokter) hanya jika penjamin BPJS
-            $pelayanan->loadMissing(['pasien', 'pendaftaran.poli', 'pendaftaran.penjamin']);
-            $penjaminNama = optional(optional($pelayanan->pendaftaran)->penjamin)->nama;
-            if ($penjaminNama && str_contains(strtoupper($penjaminNama), 'BPJS')) {
-                $this->kirimStatusBpjsAntrean($pelayanan, 2);
-            }
+                // Bridging BPJS Antrean: status 2 (sedang dilayani dokter) hanya jika penjamin BPJS
+                $pelayanan->loadMissing(['pasien', 'pendaftaran.poli', 'pendaftaran.penjamin']);
+                $penjaminNama = optional(optional($pelayanan->pendaftaran)->penjamin)->nama;
+                if ($penjaminNama && str_contains(strtoupper($penjaminNama), 'BPJS')) {
+                    $this->kirimStatusBpjsAntrean($pelayanan, 2);
+                }
 
                 return response()->json([
                     'success' => true,
