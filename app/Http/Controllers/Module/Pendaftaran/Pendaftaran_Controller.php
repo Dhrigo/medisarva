@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Module\Pendaftaran;
 
+use App\Enums\JenisPerawatan;
 use App\Exceptions\PelanggaranKeselamatanException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Module\Integrasi\BPJS\Satu_Sehat_Controller;
@@ -13,8 +14,8 @@ use App\Models\Module\Master\Data\Umum\Bangsa;
 use App\Models\Module\Master\Data\Umum\Goldar;
 use App\Models\Module\Master\Data\Umum\Kelamin;
 use App\Models\Module\Master\Data\Umum\Loket;
-use App\Models\Module\Master\Data\Umum\Pekerjaan;
 // Data master untuk form edit pasien
+use App\Models\Module\Master\Data\Umum\Pekerjaan;
 use App\Models\Module\Master\Data\Umum\Pendidikan;
 use App\Models\Module\Master\Data\Umum\Penjamin;
 use App\Models\Module\Master\Data\Umum\Pernikahan;
@@ -440,13 +441,21 @@ class Pendaftaran_Controller extends Controller
                     'dokter_id' => 'required|integer|exists:dokters,id',
                     'penjamin_id' => 'required|integer|exists:penjamins,id',
                     'jenis_kunjungan' => 'nullable|string|in:sakit,sehat',
-                    'perawatan' => 'nullable|string|in:Rawat Jalan,Promotif Preventif',
+                    'perawatan' => [
+                        'nullable',
+                        'string',
+                        'in:rawat_jalan,rawat_inap,igd,promotif_preventif,ranap_kebidanan,Rawat Jalan,Promotif Preventif',
+                    ],
                     'tanggal' => 'required|date',
                     'jam' => 'required|string',
                     'pasien_info' => 'required|array',
                     'pasien_info.nama' => 'required|string',
                     'pasien_info.no_rm' => 'required|string',
                 ]);
+
+                // Normalisasi jenis perawatan: nilai lama (Rawat Jalan) masuk
+                // ke enum baru supaya seluruh alur sambungan konsisten.
+                $perawatan = JenisPerawatan::dariNilai($request->perawatan)?->value;
 
                 // Ambil data pasien
                 $pasien = Pasien::findOrFail($request->pasien_id);
@@ -485,7 +494,7 @@ class Pendaftaran_Controller extends Controller
                     'dokter_id' => $request->dokter_id,
                     'Penjamin' => $request->penjamin_id,
                     'jenis_kunjungan' => $request->jenis_kunjungan,
-                    'perawatan' => $request->perawatan,
+                    'perawatan' => $perawatan,
                     'status' => 1, // 1=offline, 2=online, 3=bpjs/mjkn
                 ]);
 
@@ -550,6 +559,10 @@ class Pendaftaran_Controller extends Controller
                     'data' => [
                         'nomor_register' => $nomorRegister,
                         'antrian' => $antrian,
+                        // Halaman tujuan tergantung jenis perawatan: rawat
+                        // inap → tempat tidur; IGD → triase; dsb. (enum).
+                        'tujuan' => JenisPerawatan::dariNilai($perawatan)
+                            ?->tujuanSetelahDaftar() ?? '/pendaftaran',
                     ],
                 ]);
             } catch (ValidationException $e) {

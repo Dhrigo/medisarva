@@ -307,8 +307,11 @@ export default function PendaftaranDashboard() {
 
     // Treatment type options
     const perawatanOptions = [
-        { id: 'Rawat Jalan', nama: 'Rawat Jalan' },
-        // { id: 'Promotif Preventif', nama: 'Promotif Preventif' }
+        { id: 'rawat_jalan', nama: 'Rawat Jalan' },
+        { id: 'rawat_inap', nama: 'Rawat Inap' },
+        { id: 'igd', nama: 'IGD / Gawat Darurat' },
+        { id: 'promotif_preventif', nama: 'Promotif / Preventif' },
+        { id: 'ranap_kebidanan', nama: 'Rawat Inap Kebidanan' },
     ];
 
     // KLL options
@@ -1140,6 +1143,15 @@ export default function PendaftaranDashboard() {
                 setShowAddModal(false);
                 resetForm();
                 fetchPendaftaranData();
+
+                // Alur per jenis perawatan (backend mengirim tujuan):
+                // rawat inap → pilih tempat tidur; IGD → triase; ranap
+                // kebidanan → catatan persalinan.
+                const tujuan = result.data?.tujuan;
+
+                if (tujuan && tujuan !== '/pendaftaran') {
+                    router.visit(tujuan);
+                }
             } else {
                 throw new Error(result.message || 'Gagal menyimpan pendaftaran');
             }
