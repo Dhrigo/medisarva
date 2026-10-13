@@ -95,9 +95,9 @@ deploy-vps:
     - test -d public/build || { npm ci --no-audit --no-fund --legacy-peer-deps && npm run build; }
     - |
       if [ "$DEPLOY_HOST" = "local" ]; then
-        # --no-owner/--no-group: runner tak boleh chgrp berkas milik root,
-        # cukup tulis isi (ACL rwX sudah dipasang di DEPLOY_PATH).
-        rsync -rlt --no-owner --no-group --delete --exclude ".git*" --exclude ".env" --exclude "storage/*" --exclude "node_modules" --exclude ".opencode" . "$DEPLOY_PATH/"
+        # --no-owner/--no-group/--omit-dir-times: runner tak boleh chgrp atau
+        # set waktu direktori milik root; cukup tulis isi (ACL rwX terpasang).
+        rsync -rltO --no-owner --no-group --delete --exclude ".git*" --exclude ".env" --exclude "storage/*" --exclude "node_modules" --exclude ".opencode" . "$DEPLOY_PATH/"
       else
         rsync -az --delete -e "ssh -p ${DEPLOY_PORT:-22} -o StrictHostKeyChecking=no" --exclude ".git*" --exclude ".env" --exclude "storage/*" --exclude "node_modules" --exclude ".opencode" . "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
       fi
