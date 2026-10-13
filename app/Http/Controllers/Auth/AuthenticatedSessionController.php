@@ -29,24 +29,11 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        try {
-            $request->authenticate();
+        $request->authenticate();
 
-            $request->session()->regenerate();
+        $request->session()->regenerate();
 
-            return redirect()->intended(route('dashboard', absolute: false));
-
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            // Cek apakah ini exception untuk license renewal
-            if ($e->errors() && isset($e->errors()['license_renewal_required'])) {
-                // Redirect ke halaman license renewal (user sudah logout, jadi sebagai guest)
-                return redirect()->route('license.renewal')
-                    ->with('license_renewal_required', true);
-            }
-
-            // Jika bukan license renewal exception, throw ulang
-            throw $e;
-        }
+        return redirect()->intended(route('dashboard', absolute: false));
     }
 
     /**

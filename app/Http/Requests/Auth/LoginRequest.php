@@ -2,11 +2,10 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Services\LicenseService;
 use Illuminate\Auth\Events\Lockout;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +23,7 @@ class LoginRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -37,7 +36,7 @@ class LoginRequest extends FormRequest
     /**
      * Attempt to authenticate the request's credentials.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
     public function authenticate(): void
     {
@@ -56,87 +55,12 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
-
-        // Cek license setelah login berhasil
-        $this->checkLicense();
-    }
-
-    /**
-     * Check license validity after successful authentication
-     *
-     * @throws \Illuminate\Validation\ValidationException
-     */
-    protected function checkLicense(): void
-    {
-        $licenseCheck = LicenseService::checkLicense();
-
-        Log::info('Login - License Check Result', [
-            'valid' => $licenseCheck['valid'],
-            'status' => $licenseCheck['status'] ?? 'unknown',
-            'message' => $licenseCheck['message'] ?? 'no message',
-        ]);
-
-        // Jika license tidak valid
-        if (! $licenseCheck['valid']) {
-            $user = Auth::user();
-
-            Log::info('Login - License Invalid, checking user role', [
-                'user_id' => $user->id,
-                'user_name' => $user->name,
-            ]);
-
-            // Cek apakah user bisa renew license
-            $canRenew = LicenseService::canRenewLicense($user);
-
-            Log::info('Login - Can Renew License?', [
-                'user_id' => $user->id,
-                'can_renew' => $canRenew,
-            ]);
-
-            // LOGOUT user terlebih dahulu (tidak jadi login)
-            Auth::logout();
-
-            if ($canRenew) {
-                // Admin/Manajemen: simpan info di session untuk ditampilkan di renewal page
-                Log::info('Login - User can renew, logout and redirect to renewal', [
-                    'user_id' => $user->id,
-                ]);
-
-                session([
-                    'license_invalid' => true,
-                    'license_status' => $licenseCheck['status'],
-                    'license_message' => $licenseCheck['message'],
-                    'license_data' => $licenseCheck['license_data'] ?? null,
-                    'can_renew_license' => true,
-                    'attempted_user_id' => $user->id, // Simpan user ID untuk tracking
-                ]);
-
-                // Throw exception dengan pesan khusus yang akan di-handle di controller
-                throw ValidationException::withMessages([
-                    'license_renewal_required' => 'redirect_to_renewal',
-                ]);
-            }
-
-            // User biasa tidak bisa login jika license invalid
-            Log::warning('Login - User cannot renew, blocking login', [
-                'user_id' => $user->id,
-            ]);
-
-            throw ValidationException::withMessages([
-                'login' => 'License tidak valid. Silakan hubungi administrator untuk memperbaharui license.',
-            ]);
-        }
-
-        // Jika ada warning (license akan expired), simpan di session
-        if (isset($licenseCheck['warning']) && $licenseCheck['warning']) {
-            session(['license_warning' => $licenseCheck['message']]);
-        }
     }
 
     /**
      * Ensure the login request is not rate limited.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
     public function ensureIsNotRateLimited(): void
     {

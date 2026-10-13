@@ -28,7 +28,6 @@ use App\Http\Controllers\Module\Pelayanan\PelayananController;
 use App\Http\Controllers\Module\Pembelian\Pembelian_Controller;
 use App\Http\Controllers\Module\Pendaftaran\Pendaftaran_Controller;
 use App\Http\Controllers\Module\SDM\Dokter_Controller;
-use App\Http\Controllers\Settings\LicenseController;
 use App\Http\Controllers\Settings\Web_Setting_Controller;
 use App\Http\Controllers\Triase\SkorVital_Controller;
 use Illuminate\Support\Facades\Route;
@@ -182,16 +181,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/set-bpjs', [Web_Setting_Controller::class, 'set_bpjs']);
         Route::post('/set-active-gudang', [Web_Setting_Controller::class, 'setActiveGudangUtama']);
         Route::post('/reset-active-gudang', [Web_Setting_Controller::class, 'resetActiveGudangUtama']);
-    });
-
-    // License API Routes
-    Route::prefix('license')->group(function () {
-        Route::get('/show', [LicenseController::class, 'show']);
-        Route::post('/update', [LicenseController::class, 'update']);
-
-        // Endpoint untuk server license mengupdate data (protected dengan API key)
-        Route::post('/update-from-server', [LicenseController::class, 'updateFromServer'])
-            ->middleware('license.api');
     });
 
     Route::prefix('permintaan-barang')->group(function () {

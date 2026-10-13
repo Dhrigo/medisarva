@@ -9,7 +9,6 @@ use App\Http\Middleware\Track404Errors;
 use App\Http\Middleware\TrackHttpRequests;
 use App\Http\Middleware\ValidateApiKey;
 use App\Http\Middleware\ValidateGudangUtamaApiKey;
-use App\Http\Middleware\ValidateLicenseApiKey;
 use App\Services\ObservabilityService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -50,7 +49,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'api.key' => ValidateApiKey::class,
             'gudang.api' => ValidateGudangUtamaApiKey::class,
-            'license.api' => ValidateLicenseApiKey::class,
             'modul' => EnsureModulAktif::class,
         ]);
 

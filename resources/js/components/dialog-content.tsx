@@ -15,7 +15,7 @@ import {
     SidebarMenuItem,
     SidebarProvider,
 } from '@/components/ui/sidebar';
-import { Advanced, ConfigBPJS, ConfigGudang, ConfigSatuSehat, HargaJual, Payment, ConfigLicense } from './dialog-content-main';
+import { Advanced, ConfigBPJS, ConfigGudang, ConfigSatuSehat, HargaJual, Payment } from './dialog-content-main';
 
 // Data menu
 const data = {
@@ -25,7 +25,6 @@ const data = {
         { name: 'Config Fitur Gudang', icon: Database },
         { name: 'Setting Harga Jual', icon: DollarSign },
         { name: 'Payment', icon: CreditCard },
-        { name: 'Lisensi', icon: CreditCard },
         { name: 'Advanced', icon: Settings },
     ],
 };
@@ -37,7 +36,6 @@ const pageComponents: Record<string, React.ReactNode> = {
     'Config Fitur Gudang': <ConfigGudang />,
     'Setting Harga Jual': <HargaJual />,
     Payment: <Payment />,
-    'Lisensi': <ConfigLicense />,
     Advanced: <Advanced />,
 };
 

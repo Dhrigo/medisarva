@@ -93,7 +93,6 @@ use App\Http\Controllers\Pembayaran\Tagihan_Controller;
 use App\Http\Controllers\RawatInap\Rekonsiliasi_Controller;
 use App\Http\Controllers\RawatInap\TempatTidur_Controller;
 use App\Http\Controllers\Sdm\Lisensi_Controller;
-use App\Http\Controllers\Settings\LicenseRenewalController;
 use App\Http\Controllers\TestPdfController;
 use App\Http\Controllers\Triase\Triase_Controller;
 use Illuminate\Support\Facades\Route;
@@ -699,12 +698,6 @@ Route::middleware('auth')->prefix('api/antrian')->group(function () {
     Route::post('/panggil', [Monitor_Controller::class, 'panggil_antrian'])->name('antrian.panggil');
     Route::post('/panggil-ulang', [Monitor_Controller::class, 'panggil_ulang'])->name('antrian.panggil-ulang');
 });
-
-// License Renewal Routes (accessible without auth - as guest)
-Route::get('/license-renewal', [LicenseRenewalController::class, 'index'])
-    ->name('license.renewal');
-Route::post('/license-renewal/continue', [LicenseRenewalController::class, 'continue'])
-    ->name('license.continue');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
