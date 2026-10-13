@@ -116,12 +116,12 @@ export default function Jejak() {
                                 ],
                             },
                         ].map((x) => (
-                            <Select key={x.placeholder} value={x.value} onValueChange={(v) => x.set(v)}>
+                            <Select key={x.placeholder} value={x.value === '' ? 'semua' : x.value} onValueChange={(v) => x.set(v === 'semua' ? '' : v)}>
                                 <SelectTrigger className="w-[180px]">
                                     <SelectValue placeholder={x.placeholder} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="">Semua</SelectItem>
+                                    <SelectItem value="semua">Semua</SelectItem>
                                     {x.opsi.map(([v, l]) => (
                                         <SelectItem key={v} value={v}>
                                             {l}
