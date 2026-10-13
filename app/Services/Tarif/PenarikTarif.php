@@ -85,6 +85,33 @@ final class PenarikTarif
     }
 
     /**
+     * Jejak tarif untuk baris tindakan yang baru disimpan di SOAP.
+     *
+     * Harga pada baris diperiksa ulang terhadap resolusi matriks: bila sama,
+     * baris dinyatakan berasal dari matriks/master dan ikut membawa SK;
+     * bila berbeda, dokter memakai harga manual dan jejak SK dilepas.
+     * Semua gagal cari kode tindakan menganggap manual.
+     *
+     * @return array{sumber_tarif: string, nomor_sk: string|null, tanggal_sk: string|null}
+     */
+    public function jejakBarisSoap(string $kodeTindakan, ?float $hargaTerkirim, ?int $penjaminId = null, ?int $kelasRawat = null): array
+    {
+        $idTindakan = Tindakan::query()->where('kode', $kodeTindakan)->value('id');
+
+        if ($idTindakan === null || $hargaTerkirim === null) {
+            return ['sumber_tarif' => 'manual', 'nomor_sk' => null, 'tanggal_sk' => null];
+        }
+
+        $tarif = $this->tarifTindakan($idTindakan, $penjaminId, $kelasRawat);
+
+        if (abs($hargaTerkirim - $tarif->harga) < 0.005) {
+            return ['sumber_tarif' => $tarif->sumber, 'nomor_sk' => $tarif->nomorSk, 'tanggal_sk' => $tarif->tanggalSk];
+        }
+
+        return ['sumber_tarif' => 'manual', 'nomor_sk' => null, 'tanggal_sk' => null];
+    }
+
+    /**
      * Kandidat satu baris matriks terhadap konteks kunjungan.
      *
      * Sebuah baris hanya dipertimbangkan bila cocok: penjamin sama, kelas

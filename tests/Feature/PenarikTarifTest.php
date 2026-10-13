@@ -138,4 +138,35 @@ class PenarikTarifTest extends TestCase
         $this->assertSame('75000', $daftar->first()['tarif_total'], 'Kolom master dipertahankan untuk kompatibilitas.');
         $this->assertArrayHasKey('nama', $daftar->first());
     }
+
+    /** jejakBarisSoap mengenali harga yang cocok dengan matriks SK. */
+    public function test_jejak_baris_cocok_sk(): void
+    {
+        $tindakan = $this->seedTindakanDenganMatriks();
+        $jejak = app(PenarikTarif::class)->jejakBarisSoap('T-01', 64000.0, $tindakan['penjamin']);
+
+        $this->assertSame('matriks', $jejak['sumber_tarif']);
+        $this->assertSame('SK-003', $jejak['nomor_sk']);
+        $this->assertSame('2026-01-03', $jejak['tanggal_sk']);
+    }
+
+    /** Harga manual (diberi dokter) melepas jejak SK. */
+    public function test_jejak_baris_manual_dilepas(): void
+    {
+        $tindakan = $this->seedTindakanDenganMatriks();
+        $jejak = app(PenarikTarif::class)->jejakBarisSoap('T-01', 12345.0, $tindakan['penjamin']);
+
+        $this->assertSame('manual', $jejak['sumber_tarif']);
+        $this->assertNull($jejak['nomor_sk']);
+        $this->assertNull($jejak['tanggal_sk']);
+    }
+
+    /** Kode tindakan tak dikenal: manual penuh, tidak melempar. */
+    public function test_jejak_baris_kode_tak_dikenal(): void
+    {
+        $jejak = app(PenarikTarif::class)->jejakBarisSoap('T-TIDAKADA', 1000.0);
+
+        $this->assertSame('manual', $jejak['sumber_tarif']);
+        $this->assertNull($jejak['nomor_sk']);
+    }
 }

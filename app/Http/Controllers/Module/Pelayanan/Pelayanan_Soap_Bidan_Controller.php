@@ -493,6 +493,9 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
                 'umur' => 'nullable|string',
                 'sistol' => 'nullable|string',
                 'distol' => 'nullable|string',
+                // Konteks kepatuhan harga (#16): penjamin & kelas kunjungan.
+                'penjamin_id' => 'nullable|integer',
+                'kelas_rawat' => 'nullable|in:1,2,3',
                 'tensi' => 'nullable|string',
                 'suhu' => 'nullable|string',
                 'nadi' => 'nullable|string',
@@ -532,6 +535,13 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
                 'tindakan_kategori' => 'nullable|array',
                 'resep_data' => 'nullable|string',
             ]);
+
+            // Konteks kepatuhan harga (#16): tarik id penjamin dari kunjungan bila
+            // front-end tidak mengirim.
+            $idPenjaminKunjungan = $validated['penjamin_id'] ?? optional(
+                optional(Pelayanan::where('nomor_register', $validated['no_rawat'])->first())->pendaftaran
+            )?->penjamin?->id;
+            $kelasRawatKunjungan = $validated['kelas_rawat'] ?? null;
 
             // Extract diet data
             $dietList = [];
@@ -673,6 +683,14 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
                         // Handle multiple pelaksana if needed
                         $jenisPelaksana = is_array($tindakan['pelaksana']) ? implode(', ', $tindakan['pelaksana']) : $tindakan['pelaksana'];
 
+                        // Jejak kepatuhan harga reguler (#16).
+                        $jejak = app(PenarikTarif::class)->jejakBarisSoap(
+                            (string) $tindakan['kode'],
+                            $tindakan['harga'] !== null ? (float) $tindakan['harga'] : null,
+                            $idPenjaminKunjungan,
+                            $kelasRawatKunjungan,
+                        );
+
                         Pelayanan_Soap_Bidan_Tindakan::updateOrCreate([
                             'no_rawat' => $validated['no_rawat'],
                             'kode_tindakan' => $tindakan['kode'],
@@ -686,6 +704,9 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
                             'kategori_tindakan' => $tindakan['kategori'],
                             'jenis_pelaksana' => $jenisPelaksana,
                             'harga' => $tindakan['harga'],
+                            'sumber_tarif' => $jejak['sumber_tarif'],
+                            'nomor_sk' => $jejak['nomor_sk'],
+                            'tanggal_sk' => $jejak['tanggal_sk'],
                             'status_kasir' => '0', // Default status
                         ]);
                     }
@@ -1064,10 +1085,22 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
 
             // Save tindakan data to pelayanan_soap_dokter_tindakans table (upsert)
             if (! empty($tindakanData)) {
+                // Snapshot pasien untuk data demografi + konteks penetapan SK.
+                $pelayanan = Pelayanan::with(['pasien', 'pendaftaran.penjamin'])
+                    ->where('nomor_register', $nomor_register)
+                    ->first();
+
                 // Save tindakan data
                 foreach ($tindakanData as $tindakan) {
                     // Handle multiple pelaksana if needed
                     $jenisPelaksana = is_array($tindakan['pelaksana']) ? implode(', ', $tindakan['pelaksana']) : $tindakan['pelaksana'];
+
+                    // Jejak kepatuhan harga reguler (#16).
+                    $jejak = app(PenarikTarif::class)->jejakBarisSoap(
+                        (string) $tindakan['kode'],
+                        $tindakan['harga'] !== null ? (float) $tindakan['harga'] : null,
+                        $pelayanan?->pendaftaran?->penjamin?->id,
+                    );
 
                     Pelayanan_Soap_Bidan_Tindakan::updateOrCreate([
                         'no_rawat' => $nomor_register,
@@ -1082,16 +1115,15 @@ class Pelayanan_Soap_Bidan_Controller extends Controller
                         'kategori_tindakan' => $tindakan['kategori'],
                         'jenis_pelaksana' => $jenisPelaksana,
                         'harga' => $tindakan['harga'],
+                        'sumber_tarif' => $jejak['sumber_tarif'],
+                        'nomor_sk' => $jejak['nomor_sk'],
+                        'tanggal_sk' => $jejak['tanggal_sk'],
                         'status_kasir' => '0', // Default status
                     ]);
                 }
             }
 
             // Update obat data - sync (delete by no_rawat then insert all)
-            // Fetch patient snapshot for demographic fields
-            $pelayanan = Pelayanan::with(['pasien', 'pendaftaran.penjamin'])
-                ->where('nomor_register', $nomor_register)
-                ->first();
             Pelayanan_Soap_Bidan_Obat::where('no_rawat', $nomor_register)->delete();
             if (! empty($obatData)) {
                 $rows = [];

@@ -20,6 +20,9 @@ class Pelayanan_Soap_Bidan_Tindakan extends Model
         'kategori_tindakan',
         'jenis_pelaksana',
         'harga',
+        'sumber_tarif',
+        'nomor_sk',
+        'tanggal_sk',
         'status_kasir',
     ];
 }
