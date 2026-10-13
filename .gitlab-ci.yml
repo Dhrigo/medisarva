@@ -26,10 +26,9 @@ stages:
   - deploy
   - demo
 
-# Runner SaaS GitLab publik + runner lokal VPS (bila ter-record). Eksplisit
-# agar job tertangkap runner salah satu.
-default:
-  tags: [saas-linux-small-amd64, vps-demo]
+# Sengaja tanpa tag: biarkan runner SaaS GitLab yang mengambil job.
+# (Aturan tag GitLab bersifat AND — tag ganda membuat tidak ada runner
+# yang cocok sehingga job pending selamanya.)
 
 # ---------- 1) Vendor PHP tanpa paket dev ----------
 build-vendor:
@@ -57,7 +56,7 @@ build-vendor:
 # ---------- 2) Frontend (Vite build di runner GitLab) ----------
 build-assets:
   stage: build
-  image: node:22
+  image: node:22-alpine
   cache:
     key: npm-${CI_COMMIT_REF_SLUG}
     paths: [.npm_cache]
