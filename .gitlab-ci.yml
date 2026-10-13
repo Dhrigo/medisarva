@@ -1,34 +1,42 @@
-# CI GitLab untuk demo gratis.
+# CI GitLab untuk deploy demo.
 #
-# BISA DIHUBUNGKAN ke GitLab CI/CD lewat 3 jalur (shared hosting tanpa Git/SSH):
-#   1. BANGUN paket   — job "paket-vendor" & "paket-aset" (manual) menghasilkan
-#                       ZIP artifact yang bisa diunduh dari UI GitLab.
-#   2. UNGGAH via FTP — job "deploy-ftp" (manual) mengunggah ZIP ke hosting
-#                       pakai lftp, memakai variabel FTP_* (bukan git pull).
-#   3. PICU reset     — job "demo-reset-harian" (Pipeline Schedule) memanggil
-#                       webhook reset; hanya bekerja di host yang tidak memblokir
-#                       klien non-browser (InfinityFree MEMBLOKIR, HelioHost ya).
+# Sebenarnya arsitektur: build Vite + composer DIJALANKAN DI GITLAB (runner),
+# hasilnya dikirim ke VPS via rsync/SSH. Node TIDAK terpasang di VPS, jadi
+# 1 vCPU pun aman; VPS hanya menjalankan PHP + MariaDB + cron schedule.
 #
-# Variabel GitLab > Settings > CI/CD > Variables (isi sesuai kebutuhan):
-#   DEMO_RESET_URL / DEMO_RESET_TOKEN — webhook reset demo
-#   FTP_HOST, FTP_USER, FTP_PASS      — akun FTP hosting (FTP_PASS = Variable ter-mask)
-#   FTP_PATH                          — folder target, mis. /public_html
+# Variabel GitLab > Settings > CI/CD > Variables:
+#   DEPLOY_HOST, DEPLOY_USER          — IP + user SSH VPS
+#   SSH_PRIVATE_KEY                   — kunci privat (type Variable, Protected/Masked)
+#   DEPLOY_PATH                       — folder app di VPS, mis. /var/www/medisarva
+#   DEMO_RESET_URL / DEMO_RESET_TOKEN — webhook reset demo (opsional, jalur GItLab)
 #
-# Schedule reset: Build > Pipeline schedules > cron "0 2 * * *" di branch main.
+# Pipeline:
+#   1. build-vendor  — composer install --no-dev  (artifact vendor.zip)
+#   2. build-assets  — npm ci + npm run build     (artifact aset.zip)
+#   3. deploy-vps    — rsync kode + artifact ke VPS, lalu ssh artisan
+#                      (migrate --force SEKEDAR, BUKAN fresh — data demo aman)
+#   4. demo-reset    — dipicu Pipeline Schedule tiap hari; memanggil webhook
+#                      reset pukul 02:00 (atau langsung via cron VPS tersendiri)
+#
+# Cron di VPS (pasang sekali):
+#   * * * * * cd /var/www/medisarva && php artisan schedule:run >> /dev/null 2>&1
 
 stages:
-  - paket
+  - build
   - deploy
   - demo
 
-# ---------- 1) Bangun paket (artifact ZIP, dijalankan manual) ----------
-paket-vendor:
-  stage: paket
-  image: composer:2
+# ---------- 1) Vendor PHP tanpa paket dev ----------
+build-vendor:
+  stage: build
+  image: php:8.4-cli
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web"'
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
   script:
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
     - composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
     - cd vendor && zip -rq ../vendor.zip . && cd ..
   artifacts:
@@ -37,14 +45,17 @@ paket-vendor:
     expire_in: 7 days
   timeout: 10 minutes
 
-paket-aset:
-  stage: paket
-  image: node:22-alpine
+# ---------- 2) Frontend (Vite build di runner GitLab) ----------
+build-assets:
+  stage: build
+  image: node:22
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web"'
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
   script:
-    - apk add --no-cache zip
+    - apt-get update -qq && apt-get install -y -qq zip >/dev/null
     - npm ci --no-audit --no-fund --legacy-peer-deps
     - npm run build
     - cd public && zip -rq ../aset.zip build index.php .htaccess && cd ..
@@ -54,22 +65,37 @@ paket-aset:
     expire_in: 7 days
   timeout: 15 minutes
 
-# ---------- 2) Unggah paket ke hosting via FTP (manual) ----------
-deploy-ftp:
+# ---------- 3) Kirim ke VPS + migrasi (bukan fresh) ----------
+deploy-vps:
   stage: deploy
   image: alpine:3.20
+  needs: [build-vendor, build-assets]
   rules:
-    - if: '$FTP_HOST != null && $FTP_USER != null && $FTP_PATH != null'
-    - when: manual
-      allow_failure: true
+    - if: '$CI_PIPELINE_SOURCE == "web" && $DEPLOY_HOST != null'
+    - if: '$CI_COMMIT_BRANCH == "main" && $DEPLOY_HOST != null'
+      when: manual
   before_script:
-    - apk add --no-cache lftp
+    - apk add --no-cache rsync openssh-client zip unzip
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
   script:
-    - test -n "$FTP_HOST" && test -n "$FTP_USER" || (echo "Isi variabel FTP_HOST/FTP_USER/FTP_PASS/FTP_PATH dulu."; exit 1)
-    - lftp -u "$FTP_USER","$FTP_PASS" "$FTP_HOST" -e "set ftp:ssl-force true; set ssl:verify-certificate false; cd $FTP_PATH; put vendor.zip; put aset.zip; bye"
+    - unzip -q vendor.zip -d vendor
+    - unzip -q aset.zip -d public
+    - >
+      rsync -az --delete
+      --exclude ".git*" --exclude ".env" --exclude "storage/*" --exclude "node_modules"
+      --exclude ".opencode"
+      . "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+    - >
+      ssh "$DEPLOY_USER@$DEPLOY_HOST" "cd $DEPLOY_PATH &&
+      php artisan migrate --force &&
+      php artisan config:cache && php artisan route:cache && php artisan view:cache"
+  environment:
+    name: demo
   timeout: 15 minutes
 
-# ---------- 3) Pemicu reset harian lewat webhook ----------
+# ---------- 4) Reset harian (dipicu Pipeline Schedule) ----------
 demo-reset-harian:
   stage: demo
   image: curlimages/curl:latest
