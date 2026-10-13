@@ -132,9 +132,10 @@ class PenarikTarifTest extends TestCase
             penjaminId: $tindakan['penjamin'],
         );
 
-        $this->assertSame(64000.0, $daftar->first()['harga']);
+        $this->assertSame(64000.0, $daftar->first()['harga_matriks']);
         $this->assertSame('SK-003', $daftar->first()['nomor_sk']);
         $this->assertSame('matriks', $daftar->first()['sumber_tarif']);
+        $this->assertSame('75000', $daftar->first()['tarif_total'], 'Kolom master dipertahankan untuk kompatibilitas.');
         $this->assertArrayHasKey('nama', $daftar->first());
     }
 }

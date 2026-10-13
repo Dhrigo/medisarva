@@ -34,11 +34,16 @@ final class PenarikTarif
             $tarif = $this->tarifTindakan($tindakan->id, $penjaminId, $kelasRawat);
 
             return [
+                // Kolom master lama dipertahankan agar perilaku front-end tetap.
                 'id' => $tindakan->id,
                 'nama' => $tindakan->nama,
                 'kode' => $tindakan->kode,
                 'kategori' => $tindakan->kategori,
-                'harga' => $tarif->harga,
+                'tarif_dokter' => $tindakan->tarif_dokter,
+                'tarif_perawat' => $tindakan->tarif_perawat,
+                'tarif_total' => $tindakan->tarif_total,
+                // Kolom hasil resolusi matriks (kepatuhan #16).
+                'harga_matriks' => $tarif->sumber === 'matriks' ? $tarif->harga : null,
                 'sumber_tarif' => $tarif->sumber,
                 'nomor_sk' => $tarif->nomorSk,
                 'tanggal_sk' => $tarif->tanggalSk,
