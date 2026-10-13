@@ -176,12 +176,17 @@ export default function KasirIndex({
     const [selectedKategoriId, setSelectedKategoriId] = React.useState<string>('');
 
     React.useEffect(() => {
-        const r: Array<{ jenis: 'tindakan' | 'apotek' | 'diskon'; nama: string; harga: number; qtyLabel: string; total: number; tanggal: string }> =
+        const r: Array<{ jenis: 'tindakan' | 'apotek' | 'diskon'; nama: string; harga: number; qtyLabel: string; total: number; tanggal: string; jejakSk?: { jenis: string; nomor: string; tanggal: string } | null }> =
             [];
         for (const t of tindakanTabel || []) {
             const hargaStr = String(t.harga || '0');
             const hargaList = hargaStr.includes(',') ? hargaStr.split(',').map((h: string) => parseInt(h.trim(), 10)) : [parseInt(hargaStr, 10)];
             const totalHarga = hargaList.reduce((s: number, v: number) => s + (Number.isFinite(v) ? v : 0), 0);
+            // Jejak kepatuhan harga reguler (#16) dari baris SOAP tindakan.
+            const jenisSk = (t as { sumber_tarif?: string | null }).sumber_tarif;
+            const nomorSk = (t as { nomor_sk?: string | null }).nomor_sk;
+            const tanggalSk = (t as { tanggal_sk?: string | null }).tanggal_sk;
+            const jejakSk = jenisSk ? { jenis: jenisSk, nomor: nomorSk || '', tanggal: tanggalSk || '' } : null;
             r.push({
                 jenis: 'tindakan',
                 nama: t.Jenis_tindakan || t.jenis_tindakan || '-',
@@ -189,6 +194,7 @@ export default function KasirIndex({
                 qtyLabel: t.jenis_pelaksana || '-',
                 total: totalHarga,
                 tanggal: (t.created_at || '').slice(0, 10),
+                jejakSk,
             });
         }
         for (const a of apotekTabel || []) {
@@ -351,7 +357,19 @@ export default function KasirIndex({
                                                 rows.map((r, idx) => (
                                                     <TableRow key={idx} data-jenis={r.jenis}>
                                                         <TableCell className="text-center">{idx + 1}</TableCell>
-                                                        <TableCell>{r.nama}</TableCell>
+                                                        <TableCell>
+                                                            {r.nama}
+                                                            {'jejakSk' in r && (r as { jejakSk?: { jenis: string; nomor: string; tanggal: string } | null }).jejakSk?.jenis === 'matriks' && (
+                                                                <span className="ml-2 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-600 dark:text-emerald-400">
+                                                                    SK {(r as { jejakSk?: { nomor: string } }).jejakSk?.nomor}
+                                                                </span>
+                                                            )}
+                                                            {'jejakSk' in r && (r as { jejakSk?: { jenis: string } | null }).jejakSk?.jenis === 'manual' && (
+                                                                <span className="ml-2 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-600 dark:text-amber-400">
+                                                                    Manual
+                                                                </span>
+                                                            )}
+                                                        </TableCell>
                                                         <TableCell className="text-center">{Number(r.harga).toLocaleString('id-ID')}</TableCell>
                                                         <TableCell className="text-center">{r.qtyLabel}</TableCell>
                                                         <TableCell className="text-center">{Number(r.total).toLocaleString('id-ID')}</TableCell>
