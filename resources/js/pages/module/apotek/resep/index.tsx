@@ -16,7 +16,7 @@ interface Resep {
 }
 
 interface PageProps {
-    resep: { data: Resep[]; last_page: number; current_page: number; from: number | null; to: number | null; total: number };
+    reseps: { data: Resep[]; last_page: number; current_page: number; from: number | null; to: number | null; total: number };
     filters: { status: string; episode_id: number };
     flash?: { success?: string; error?: string; peringatan?: Array<{ label: string; pesan: string }> };
 }
@@ -28,7 +28,8 @@ const STATUS: Record<string, { label: string; varian: 'default' | 'secondary' | 
 };
 
 function Index() {
-    const { resep, filters, flash } = usePage().props as unknown as PageProps;
+    const { reseps, filters, flash } = usePage().props as unknown as PageProps;
+    const resep = reseps ?? { data: [], last_page: 1, current_page: 1, from: 0, to: 0, total: 0 };
 
     return (
         <>
