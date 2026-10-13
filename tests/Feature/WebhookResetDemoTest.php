@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
 
 class WebhookResetDemoTest extends TestCase
@@ -41,15 +40,9 @@ class WebhookResetDemoTest extends TestCase
     {
         config()->set(['app.demo' => true, 'app.demo_reset_token' => 'rahasia-demo']);
 
-        Artisan::shouldReceive('call')
-            ->once()
-            ->with('demo:reset', ['--force' => true])
-            ->andReturn(0);
-
         $this->post('/demo/reset-webhook', [], ['X-Demo-Token' => 'rahasia-demo'])
-            ->assertStatus(200)
-            ->assertJsonPath('pesan', 'Demo direset.')
-            ->assertJsonPath('kode_keluar', 0);
+            ->assertStatus(202)
+            ->assertJsonPath('pesan', 'Reset demo diperintahkan — berjalan di latar belakang.');
     }
 
     /** Panel cron sederhana (InfinityFree): GET + token lewat sub-kueri juga sah. */
@@ -57,14 +50,9 @@ class WebhookResetDemoTest extends TestCase
     {
         config()->set(['app.demo' => true, 'app.demo_reset_token' => 'rahasia-demo']);
 
-        Artisan::shouldReceive('call')
-            ->once()
-            ->with('demo:reset', ['--force' => true])
-            ->andReturn(0);
-
         $this->get('/demo/reset-webhook?token=rahasia-demo')
-            ->assertStatus(200)
-            ->assertJsonPath('pesan', 'Demo direset.');
+            ->assertStatus(202)
+            ->assertJsonPath('pesan', 'Reset demo diperintahkan — berjalan di latar belakang.');
     }
 
     /** GET dengan token salah tetap ditolak (tidak ada jalan pintas via kueri). */

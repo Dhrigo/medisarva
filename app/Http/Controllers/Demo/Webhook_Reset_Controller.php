@@ -31,13 +31,26 @@ final class Webhook_Reset_Controller extends Controller
         }
 
         $mulai = now();
-        $kode = (int) Artisan::call('demo:reset', ['--force' => true]);
+
+        // Proxy NAT/hosting sering membatasi 60 detik per permintaan; reset
+        // penuh (seed + katalog 116k) bisa lebih. Jalankan proses di latar,
+        // balas cepat — tanpa mengunci reviewer di menit-menit dugaan reset.
+        // PHP_BINARY di bawah FPM menunjuk php-fpm, bukan CLI — pakai jalur
+        // CLI yang deterministik bila ada.
+        $php = is_executable('/usr/bin/php') ? '/usr/bin/php' : PHP_BINARY;
+        $artisan = base_path('artisan');
+        $log = storage_path('logs/demo-reset.log');
+        $cmd = sprintf(
+            'nohup %s %s demo:reset --force >> %s 2>&1 & echo $!',
+            escapeshellarg($php),
+            escapeshellarg($artisan),
+            escapeshellarg($log),
+        );
+        shell_exec($cmd);
 
         return response()->json([
-            'pesan' => 'Demo direset.',
+            'pesan' => 'Reset demo diperintahkan — berjalan di latar belakang.',
             'mulai' => $mulai->toIso8601String(),
-            'selesai' => now()->toIso8601String(),
-            'kode_keluar' => $kode,
-        ]);
+        ], 202);
     }
 }
