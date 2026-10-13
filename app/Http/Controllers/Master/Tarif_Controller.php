@@ -46,6 +46,7 @@ class Tarif_Controller extends Controller
         return Inertia::render('module/master/medis/tarif/tindakan', [
             'daftar' => $daftar,
             'tindakans' => Tindakan::orderBy('nama')->limit(200)->get(['id', 'nama']),
+            'penjamins' => Penjamin::orderBy('nama')->get(['id', 'nama']),
         ]);
     }
 

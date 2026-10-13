@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Module\Pasien\Pasien_History;
 use App\Models\Module\Pelayanan\Pelayanan;
 use App\Models\Module\Pelayanan\Pelayanan_status;
+use App\Models\Module\Pemdaftaran\Pendaftaran;
 use App\Models\Module\SDM\Dokter;
+use App\Models\Settings\Web_Setting;
+use App\Services\PelayananStatusService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\QueryException as DatabaseQueryException;
@@ -15,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -33,7 +37,7 @@ class PelayananController extends Controller
     {
         try {
             // Periksa apakah tabel ada terlebih dahulu
-            if (!Schema::hasTable($table)) {
+            if (! Schema::hasTable($table)) {
                 return true; // Dianggap berhasil karena tidak ada yang perlu dihapus
             }
 
@@ -52,10 +56,12 @@ class PelayananController extends Controller
 
             return true;
         } catch (DatabaseQueryException $e) {
-            Log::error("Gagal menghapus dari tabel {$table}: " . $e->getMessage());
+            Log::error("Gagal menghapus dari tabel {$table}: ".$e->getMessage());
+
             return false; // Gagal tetapi tidak melempar exception
         } catch (Exception $e) {
-            Log::error("Error tidak terduga saat menghapus dari tabel {$table}: " . $e->getMessage());
+            Log::error("Error tidak terduga saat menghapus dari tabel {$table}: ".$e->getMessage());
+
             return false; // Gagal tetapi tidak melempar exception
         }
     }
@@ -65,6 +71,8 @@ class PelayananController extends Controller
      */
     public function index(Request $request): InertiaResponse
     {
+        Gate::authorize('pelayanan.view');
+
         try {
             $today = Carbon::today();
             $search = $request->input('search', '');
@@ -104,6 +112,7 @@ class PelayananController extends Controller
 
             return Inertia::render('module/pelayanan/index', [
                 'pelayananData' => $paginatedData,
+                'pelayanan' => $uniquePelayanan->values()->all(),
                 'filters' => [
                     'search' => $search,
                     'per_page' => $perPage,
@@ -274,14 +283,14 @@ class PelayananController extends Controller
                     ->pluck('id')->toArray();
 
                 if (! empty($soapBidanIds)) {
-                     // Hapus data terkait Bidan
-                     $this->hapusDariTabel('pelayanan_soap_bidan_obats', ['soap_bidan_id' => $soapBidanIds]);
-                     $this->hapusDariTabel('pelayanan_soap_bidan_tindakans', ['soap_bidan_id' => $soapBidanIds]);
-                     $this->hapusDariTabel('pelayanan_soap_bidan_icds', ['soap_bidan_id' => $soapBidanIds]);
-                     $this->hapusDariTabel('pelayanan_soap_bidan_diets', ['soap_bidan_id' => $soapBidanIds]);
+                    // Hapus data terkait Bidan
+                    $this->hapusDariTabel('pelayanan_soap_bidan_obats', ['soap_bidan_id' => $soapBidanIds]);
+                    $this->hapusDariTabel('pelayanan_soap_bidan_tindakans', ['soap_bidan_id' => $soapBidanIds]);
+                    $this->hapusDariTabel('pelayanan_soap_bidan_icds', ['soap_bidan_id' => $soapBidanIds]);
+                    $this->hapusDariTabel('pelayanan_soap_bidan_diets', ['soap_bidan_id' => $soapBidanIds]);
 
-                     // Hapus data SOAP bidan utama
-                     $this->hapusDariTabel($soapBidanTable, ['id' => $soapBidanIds]);
+                    // Hapus data SOAP bidan utama
+                    $this->hapusDariTabel($soapBidanTable, ['id' => $soapBidanIds]);
                 }
             }
 
@@ -358,6 +367,7 @@ class PelayananController extends Controller
             $noRawats = $histories->map(function ($h) {
                 $history = $h->history ?? [];
                 $data = $history['data'] ?? [];
+
                 return $history['no_rawat'] ?? ($data['no_rawat'] ?? null);
             })->filter()->unique()->values();
 
@@ -366,7 +376,7 @@ class PelayananController extends Controller
                 ->get()
                 ->keyBy('nomor_register');
 
-            $defaultKlinikName = optional(\App\Models\Settings\Web_Setting::first())->nama;
+            $defaultKlinikName = optional(Web_Setting::first())->nama;
 
             foreach ($histories as $hist) {
                 $history = $hist->history ?? [];
@@ -388,11 +398,11 @@ class PelayananController extends Controller
                 $dokterName = $history['dokter_name'] ?? ($data['dokter_name'] ?? null);
                 $perawatName = $history['perawat_name'] ?? ($data['perawat_name'] ?? null);
                 $klinikName = $history['klinik_name'] ?? ($data['klinik_name'] ?? null);
-                
-                if ((!$dokterName || !$klinikName) && !empty($noRawat)) {
+
+                if ((! $dokterName || ! $klinikName) && ! empty($noRawat)) {
                     $pelayananMeta = $pelayananMetas->get($noRawat);
                     if ($pelayananMeta) {
-                        if (!$dokterName) {
+                        if (! $dokterName) {
                             $dokterName = optional(optional($pelayananMeta->dokter)->namauser)->name
                                 ?? (optional($pelayananMeta->dokter)->nama ?? null);
                         }
@@ -546,7 +556,7 @@ class PelayananController extends Controller
                 'success' => true,
                 'entries' => $entries,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             Log::error('Gagal memuat catatan pemeriksaan: '.$e->getMessage(), [
                 'nomor_rm' => $nomor_rm,
                 'trace' => $e->getTraceAsString(),
@@ -569,10 +579,10 @@ class PelayananController extends Controller
             $nomorRegister = base64_decode($norawat);
 
             // Update status via service (triggers monitor update)
-            app(\App\Services\PelayananStatusService::class)->tandaiDaftarHadir($nomorRegister);
+            app(PelayananStatusService::class)->tandaiDaftarHadir($nomorRegister);
 
             // Set cache "force_announce_antrian" for voice announcement
-            $pendaftaran = \App\Models\Module\Pemdaftaran\Pendaftaran::where('nomor_register', $nomorRegister)->first();
+            $pendaftaran = Pendaftaran::where('nomor_register', $nomorRegister)->first();
             if ($pendaftaran) {
                 // Key ini akan dibaca oleh Monitor_Controller untuk broadcast event SSE khusus voice
                 cache()->put('force_announce_antrian', $pendaftaran->antrian, now()->addSeconds(10));
@@ -585,7 +595,7 @@ class PelayananController extends Controller
                 'success' => true,
                 'message' => 'Pasien dipanggil (Hadir)',
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal update status hadir: '.$e->getMessage(),
@@ -601,9 +611,9 @@ class PelayananController extends Controller
         try {
             $nomorRegister = base64_decode($norawat);
 
-            app(\App\Services\PelayananStatusService::class)->tandaiPerawatBerjalan($nomorRegister);
+            app(PelayananStatusService::class)->tandaiPerawatBerjalan($nomorRegister);
 
-            $pendaftaran = \App\Models\Module\Pemdaftaran\Pendaftaran::where('nomor_register', $nomorRegister)->first();
+            $pendaftaran = Pendaftaran::where('nomor_register', $nomorRegister)->first();
             if ($pendaftaran) {
                 cache()->put('force_announce_antrian', $pendaftaran->antrian, now()->addSeconds(10));
                 cache()->put('monitor_last_update', microtime(true), now()->addMinutes(30));
@@ -613,7 +623,7 @@ class PelayananController extends Controller
                 'success' => true,
                 'message' => 'Perawat memanggil pasien',
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal memanggil pasien: '.$e->getMessage(),
@@ -629,9 +639,9 @@ class PelayananController extends Controller
         try {
             $nomorRegister = base64_decode($norawat);
 
-            app(\App\Services\PelayananStatusService::class)->tandaiDokterBerjalan($nomorRegister);
+            app(PelayananStatusService::class)->tandaiDokterBerjalan($nomorRegister);
 
-            $pendaftaran = \App\Models\Module\Pemdaftaran\Pendaftaran::where('nomor_register', $nomorRegister)->first();
+            $pendaftaran = Pendaftaran::where('nomor_register', $nomorRegister)->first();
             if ($pendaftaran) {
                 cache()->put('force_announce_antrian', $pendaftaran->antrian, now()->addSeconds(10));
                 cache()->put('monitor_last_update', microtime(true), now()->addMinutes(30));
@@ -641,7 +651,7 @@ class PelayananController extends Controller
                 'success' => true,
                 'message' => 'Dokter memanggil pasien',
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal memanggil pasien: '.$e->getMessage(),

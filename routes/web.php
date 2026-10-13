@@ -85,6 +85,7 @@ use App\Http\Controllers\Module\Pelayanan\Pelayanan_Rujukan_Controller;
 use App\Http\Controllers\Module\Pelayanan\Pelayanan_So_Perawat_Controller;
 use App\Http\Controllers\Module\Pelayanan\Pelayanan_Soap_Bidan_Controller;
 use App\Http\Controllers\Module\Pelayanan\Pelayanan_Soap_Dokter_Controller;
+use App\Http\Controllers\Module\Pelayanan\PelayananController;
 use App\Http\Controllers\Module\PelayananPenunjang\Laboratorium_Controller;
 use App\Http\Controllers\Module\PelayananPenunjang\MasterParameterLab_Controller;
 use App\Http\Controllers\Module\PelayananPenunjang\OrderRadiologi_Controller;
@@ -602,6 +603,7 @@ Route::middleware(['auth', 'verified', 'modul:gudang'])->prefix('gudang')->as('g
 
 // Pelayanan routes
 Route::middleware(['auth', 'verified'])->prefix('pelayanan')->as('pelayanan.')->group(function () {
+    Route::get('/', [PelayananController::class, 'index'])->name('index');
     Route::get('/so-perawat', [Pelayanan_So_Perawat_Controller::class, 'index'])->name('so-perawat.index');
     Route::get('/so-perawat/{norawat}', [Pelayanan_So_Perawat_Controller::class, 'show'])->name('so-perawat.show');
     Route::get('/so-perawat/edit/{norawat}', [Pelayanan_So_Perawat_Controller::class, 'edit'])->name('so-perawat.edit');

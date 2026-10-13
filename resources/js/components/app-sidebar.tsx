@@ -134,6 +134,12 @@ const mainNavItems: MenuItem[] = [
         roles: ['Admin', 'Dokter', 'Perawat'],
         children: [
             {
+                title: 'Daftar Kunjungan',
+                href: '/pelayanan',
+                icon: ClipboardList,
+                roles: ['Admin', 'Dokter', 'Perawat'],
+            },
+            {
                 title: 'Dokter',
                 href: '/pelayanan/soap-dokter',
                 icon: UserCheck,
