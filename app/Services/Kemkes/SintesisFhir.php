@@ -5,6 +5,7 @@ namespace App\Services\Kemkes;
 use App\Models\Lab\LabHasil;
 use App\Models\Module\Pasien\Pasien;
 use App\Models\Module\Pemdaftaran\Pendaftaran;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -185,12 +186,33 @@ final readonly class SintesisFhir
      *
      * @return array<string, mixed>
      */
-    public function kunjungan(Pendaftaran $pendaftaran, ?string $patientRefId): array
-    {
+    /**
+     * Payload Encounter untuk kunjungan final.
+     *
+     * `PATIENT-REF:<kunci>` menggantikan ref pasien bila belum mencapai
+     * identitas yang tersambung.
+     *
+     * Praktisi & lokasi ikut hanya bila IHS-nya sudah tersedia (validator
+     * sandbox keduanya wajib ada).
+     */
+    public function kunjungan(
+        Pendaftaran $pendaftaran,
+        ?string $patientRefId,
+        ?string $practitionerRefId = null,
+        ?string $locationRefId = null,
+    ): array {
         $kunciPasien = 'pasien:'.$pendaftaran->pasien_id;
 
-        return [
+        $mulai = $pendaftaran->tanggal_kujungan instanceof \DateTimeInterface
+            ? Carbon::instance($pendaftaran->tanggal_kujungan)
+            : Carbon::parse((string) $pendaftaran->tanggal_kujungan);
+
+        $payload = [
             'resourceType' => 'Encounter',
+            'meta' => [
+                // Profil resmi Satu Sehat — tanpa ini validator menolak.
+                'profile' => ['https://fhir.kemkes.go.id/r4/StructureDefinition/Encounter'],
+            ],
             'identifier' => [
                 [
                     'system' => self::SISTEM_ENCOUNTER,
@@ -210,12 +232,34 @@ final readonly class SintesisFhir
                     : 'PATIENT-REF:'.$kunciPasien,
                 'display' => (string) $pendaftaran->pasien->nama,
             ],
+            // Wajib format ISO8601 dengan zona; sandbox menolak "Y-m-d H:i:s".
             'period' => [
-                'start' => $pendaftaran->tanggal_kujungan instanceof \DateTimeInterface
-                    ? $pendaftaran->tanggal_kujungan->format(\DateTimeInterface::ATOM)
-                    : (string) $pendaftaran->tanggal_kujungan,
+                'start' => $mulai->setTimezone('Asia/Jakarta')->format(\DateTimeInterface::ATOM),
             ],
         ];
+
+        if ($practitionerRefId !== null) {
+            $payload['participant'] = [
+                [
+                    'individual' => [
+                        'reference' => 'Practitioner/'.$practitionerRefId,
+                    ],
+                ],
+            ];
+        }
+
+        if ($locationRefId !== null) {
+            $payload['location'] = [
+                ['location' => ['reference' => 'Location/'.$locationRefId]],
+            ];
+        }
+
+        $orgId = (string) config('services.satu_sehat.org_id', '');
+        if ($orgId !== '') {
+            $payload['serviceProvider'] = ['reference' => 'Organization/'.$orgId];
+        }
+
+        return $payload;
     }
 
     /**
