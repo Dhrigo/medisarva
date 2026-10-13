@@ -598,6 +598,17 @@ const mainNavItems: MenuItem[] = [
         ],
     },
     {
+        title: 'Manajemen Internal',
+        roles: ['Admin', 'Manajemen'],
+        children: [
+            { title: 'Payroll & Absensi', href: '/sdm/payroll', icon: DollarSign, roles: ['Admin', 'Manajemen'] },
+            { title: 'Akuntansi Jurnal', href: '/akuntansi/jurnal', icon: BarChart3, roles: ['Admin', 'Manajemen'] },
+            { title: 'Anjungan Mandiri', href: '/anjungan', icon: Monitor, roles: ['Admin', 'Manajemen'] },
+            { title: 'Aset Klinik', href: '/aset', icon: Building2, roles: ['Admin', 'Manajemen'] },
+            { title: 'Gizi Pesan Makanan', href: '/gizi', icon: Utensils, roles: ['Admin', 'Manajemen'] },
+        ],
+    },
+    {
         title: 'Integrasi (Bridging)',
         roles: ['Admin', 'Bridging'],
         children: [

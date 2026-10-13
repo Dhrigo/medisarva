@@ -11,11 +11,15 @@ use App\Http\Controllers\Master\Metadata_Controller;
 use App\Http\Controllers\Master\Paket_Controller;
 use App\Http\Controllers\Master\Penjamin_Master_Controller;
 use App\Http\Controllers\Master\Tarif_Controller;
+use App\Http\Controllers\Module\Akuntansi\Jurnal_Controller;
+use App\Http\Controllers\Module\Anjungan\Aksi_Controller;
 use App\Http\Controllers\Module\Antrian\Antrian_Controller;
 use App\Http\Controllers\Module\Antrian\Monitor_Controller;
 use App\Http\Controllers\Module\Apotek\Apotek_Controller;
 use App\Http\Controllers\Module\Apotek\Resep_Controller;
 use App\Http\Controllers\Module\Apotek\Stok_Apotek_Controller;
+use App\Http\Controllers\Module\Aset\Aset_Controller;
+use App\Http\Controllers\Module\Gizi\Pesan_Controller;
 use App\Http\Controllers\Module\Gudang\Daftar_Permintaan_Barang_Controller;
 use App\Http\Controllers\Module\Gudang\Data_Barang_Keluar_Controller;
 use App\Http\Controllers\Module\Gudang\Pengeluaran_Barang_Controller;
@@ -39,12 +43,12 @@ use App\Http\Controllers\Module\Master\Data\Gudang\Setting_Harga_Jual_Controller
 use App\Http\Controllers\Module\Master\Data\Gudang\Setting_Harga_Jual_Utama_Controller;
 use App\Http\Controllers\Module\Master\Data\Gudang\Supplier_Controller;
 use App\Http\Controllers\Module\Master\Data\Manajemen\Posker_Controller;
+// use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Inventaris_Controller;
+// use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Obat_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Alergi_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Htt_Pemeriksaan_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Htt_Subpemeriksaan_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Icd10_Controller;
-// use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Inventaris_Controller;
-// use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Obat_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Icd9_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Instruksi_Obat_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Jenis_Diet_Controller;
@@ -74,6 +78,7 @@ use App\Http\Controllers\Module\Master\Data\Umum\Pernikahan_Controller;
 use App\Http\Controllers\Module\Master\Data\Umum\Suku_Controller;
 use App\Http\Controllers\Module\Monitor\LoketController;
 use App\Http\Controllers\Module\Pasien\PasienController;
+use App\Http\Controllers\Module\Payroll\Payroll_Controller;
 use App\Http\Controllers\Module\Pelayanan\Pelayanan_Permintaan_Controller;
 use App\Http\Controllers\Module\Pelayanan\Pelayanan_Rujukan_Bidan_Controller;
 use App\Http\Controllers\Module\Pelayanan\Pelayanan_Rujukan_Controller;
@@ -112,6 +117,33 @@ Route::middleware(['auth'])->prefix('sdm')->as('sdm.')->group(function () {
     // Lisensi tenaga medis: STR/SIP/SP/SIK (N-60).
     Route::get('/lisensi', [Lisensi_Controller::class, 'index'])->name('lisensi.index');
     Route::post('/lisensi', [Lisensi_Controller::class, 'store'])->name('lisensi.store');
+
+    // Payroll & absensi (modul baru).
+    Route::get('/payroll', [Payroll_Controller::class, 'index'])->name('payroll.index');
+    Route::post('/payroll', [Payroll_Controller::class, 'store'])->name('payroll.store');
+    Route::post('/payroll/absensi', [Payroll_Controller::class, 'absensi'])->name('payroll.absensi');
+    Route::post('/payroll/{periode}/tutup', [Payroll_Controller::class, 'tutup'])->name('payroll.tutup');
+    Route::post('/payroll/cuti', [Payroll_Controller::class, 'cutiStore'])->name('payroll.cuti');
+
+    // Akuntansi sederhana (COA + jurnal umum).
+    Route::get('/akuntansi/jurnal', [Jurnal_Controller::class, 'index'])->name('akuntansi.jurnal.index');
+    Route::post('/akuntansi/jurnal', [Jurnal_Controller::class, 'store'])->name('akuntansi.jurnal.store');
+
+    // Anjungan mandiri (kios antrean).
+    Route::get('/anjungan', [Aksi_Controller::class, 'index'])->name('anjungan.index');
+    Route::post('/anjungan', [Aksi_Controller::class, 'store'])->name('anjungan.store');
+    Route::post('/anjungan/{aksi}/panggil', [Aksi_Controller::class, 'panggil'])->name('anjungan.panggil');
+    Route::post('/anjungan/{aksi}/batal', [Aksi_Controller::class, 'batal'])->name('anjungan.batal');
+    Route::post('/anjungan/{aksi}/selesai', [Aksi_Controller::class, 'selesai'])->name('anjungan.selesai');
+    Route::post('/anjungan/setting', [Aksi_Controller::class, 'settingsUpdate'])->name('anjungan.setting');
+
+    // Aset & gizi.
+    Route::get('/aset', [Aset_Controller::class, 'index'])->name('aset.index');
+    Route::post('/aset', [Aset_Controller::class, 'store'])->name('aset.store');
+    Route::post('/aset/{aset}/pindah', [Aset_Controller::class, 'pindah'])->name('aset.pindah');
+
+    Route::get('/gizi', [Pesan_Controller::class, 'index'])->name('gizi.index');
+    Route::post('/gizi', [Pesan_Controller::class, 'store'])->name('gizi.store');
 
     // Dokter
     Route::get('/dokter', [Dokter_Controller::class, 'index'])->name('dokter.index');

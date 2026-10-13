@@ -29,7 +29,7 @@ final class PeranIzin
         'tagihan' => ['view', 'create', 'update', 'batal', 'gabung', 'split', 'subsidi'],
         'gudang' => ['view', 'barang', 'kategori', 'satuan', 'penerimaan', 'penerimaan_batal', 'pengembalian', 'pengiriman', 'permintaan', 'opname', 'opname_final', 'stok_minimum'],
         'inventory' => ['view', 'barang', 'penerimaan', 'pengembalian', 'opname', 'opname_final'],
-        'sdm' => ['view', 'pegawai', 'dokter', 'perawat', 'bidan', 'staff', 'lisensi'],
+        'sdm' => ['view', 'pegawai', 'dokter', 'perawat', 'bidan', 'staff', 'lisensi', 'payroll'],
         'master_data' => ['view', 'medis', 'umum', 'barang', 'tarif', 'kelas', 'ruangan', 'referensi'],
         'laporan' => ['view', 'pendapatan', 'pelayanan', 'stok', 'laboratorium', 'radiologi', 'rawat_inap', 'kas_harian'],
         'bridging_bpjs' => ['peserta_view', 'rujukan_create', 'rujukan_view', 'sep', 'monitoring'],

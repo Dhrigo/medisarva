@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers\Module\Payroll;
+
+use App\Http\Controllers\Controller;
+use App\Models\Module\Payroll\Cuti;
+use App\Models\Module\Payroll\JabatanSdm;
+use App\Models\Module\Payroll\PegajianGaji;
+use App\Models\Module\Payroll\Periode;
+use App\Models\User;
+use App\Services\Payroll\LayananPayroll;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+
+class Payroll_Controller extends Controller
+{
+    public function __construct(
+        private readonly LayananPayroll $layanan,
+    ) {}
+
+    /**
+     * Halaman payroll: daftar pegajian gaji beserta periode dan jabatan.
+     */
+    public function index()
+    {
+        Gate::authorize('sdm.view');
+
+        return Inertia::render('module/payroll/index', [
+            'daftar' => PegajianGaji::query()
+                ->with('user:id,name', 'periode:id,periode', 'jabatan:id,nama')
+                ->latest('id')
+                ->paginate(25),
+            'periodes' => Periode::query()->orderByDesc('periode')->get(['id', 'periode']),
+            'jabatans' => JabatanSdm::query()->orderBy('nama')->get(['id', 'nama']),
+        ]);
+    }
+
+    /**
+     * Simpan (atau perbarui) pegajian gaji satu pegawai pada satu periode.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        Gate::authorize('sdm.payroll');
+
+        $data = $request->validate([
+            'periode_id' => ['required', 'exists:payroll_periodes,id'],
+            'user_id' => ['required', 'exists:users,id'],
+            'jumlah' => ['required', 'numeric', 'min:0'],
+            'tunjangan' => ['nullable', 'numeric', 'min:0'],
+            'potongan' => ['nullable', 'numeric', 'min:0'],
+            'jabatan_id' => ['nullable', 'exists:jabatan_sdms,id'],
+        ]);
+
+        $this->layanan->hitungPegajian(
+            periode: Periode::query()->findOrFail($data['periode_id']),
+            user: User::query()->findOrFail($data['user_id']),
+            jumlah: (float) $data['jumlah'],
+            tunjangan: (float) ($data['tunjangan'] ?? 0),
+            potongan: (float) ($data['potongan'] ?? 0),
+            jabatanId: $data['jabatan_id'] ?? null,
+        );
+
+        return redirect()->back();
+    }
+
+    /**
+     * Tutup periode payroll agar data gajinya terkunci.
+     */
+    public function tutup(Request $request, Periode $periode): RedirectResponse
+    {
+        Gate::authorize('sdm.payroll');
+
+        $this->layanan->tutup($periode);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Catat absensi masuk atau keluar untuk pengguna yang sedang masuk.
+     */
+    public function absensi(Request $request): RedirectResponse
+    {
+        Gate::authorize('sdm.payroll');
+
+        $data = $request->validate([
+            'jenis' => ['required', 'in:masuk,keluar'],
+            'waktu' => ['nullable', 'date_format:H:i:s,H:i'],
+        ]);
+
+        $this->layanan->absen($request->user(), $data['jenis'], $data['waktu'] ?? null);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Ajukan cuti pegawai; cuti baru selalu berstatus menunggu.
+     */
+    public function cutiStore(Request $request): RedirectResponse
+    {
+        Gate::authorize('sdm.payroll');
+
+        $data = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+            'mulai' => ['required', 'date'],
+            'selesai' => ['required', 'date', 'after:mulai'],
+            'jenis' => ['required', 'string', 'max:60'],
+            'catatan' => ['nullable', 'string'],
+        ]);
+
+        Cuti::create($data);
+
+        return redirect()->back();
+    }
+}
