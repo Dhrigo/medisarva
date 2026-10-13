@@ -2589,15 +2589,26 @@ export default function PemeriksaanSoapBidan() {
         const tp: string[] = (soap_dokter as any).tindakan_pelaksana || [];
         const th: (number | string)[] = (soap_dokter as any).tindakan_harga || [];
         if (tk.length) {
-            // TODO: jika ingin render tabel tindakan, simpan ke state tindakanList dan tampilkan
-            // setTindakanList(tk.map((kode, i) => ({ kode, nama: tn[i]||'', kategori: '', pelaksana: tp[i]||'', harga: Number(th[i]||0) })));
-            setTindakanData((prev) => ({
-                ...prev,
-                kode_tindakan: tk[0] || '',
-                jenis_tindakan: tn[0] || '',
-                jenis_pelaksana: tp[0] || '',
-                harga: String(th[0] ?? ''),
-            }));
+            if (tk.length > 1) {
+                // Muat SEMUA item tersimpan ke tabel agar tidak hilang saat simpan
+                // ulang; form tunggal dikosongkan supaya tidak menduplikasi item pertama.
+                setTindakanList(tk.map((kode, i) => ({ kode, nama: tn[i]||'', kategori: '', pelaksana: tp[i]||'', harga: Number(th[i]||0) })));
+                setTindakanData((prev) => ({
+                    ...prev,
+                    kode_tindakan: '',
+                    jenis_tindakan: '',
+                    jenis_pelaksana: '',
+                    harga: '',
+                }));
+            } else {
+                setTindakanData((prev) => ({
+                    ...prev,
+                    kode_tindakan: tk[0] || '',
+                    jenis_tindakan: tn[0] || '',
+                    jenis_pelaksana: tp[0] || '',
+                    harga: String(th[0] ?? ''),
+                }));
+            }
         }
 
         // 7) Load existing odontogram data
