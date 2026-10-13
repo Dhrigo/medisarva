@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Module\Integrasi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bridging\BridgingLog;
+use App\Services\Bridging\PemantauKesehatan;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,7 +19,7 @@ use Inertia\Response;
  */
 final class Jejak_Bridging_Controller extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, PemantauKesehatan $pemantau): Response
     {
         $this->authorizeTampil();
 
@@ -40,6 +41,7 @@ final class Jejak_Bridging_Controller extends Controller
             ->withQueryString();
 
         return Inertia::render('module/integrasi/jejak/index', [
+            'kesehatan' => $pemantau->statusTerakhir(),
             'daftar' => $daftar->through(fn (BridgingLog $log) => [
                 'id' => $log->id,
                 'sistem' => $log->sistem,

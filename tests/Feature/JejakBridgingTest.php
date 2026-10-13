@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Bridging\BridgingLog;
+use App\Models\Bridging\KesehatanBridging;
 use App\Models\Module\Master\Data\Manajemen\Posker;
 use App\Models\Module\SDM\Staff;
 use App\Models\User;
@@ -77,6 +78,30 @@ class JejakBridgingTest extends TestCase
                 ->component('module/integrasi/jejak/index')
                 ->where('daftar.data.0.sistem', 'satusehat')
                 ->where('daftar.data.0.kode_http', 200)
+                ->has('kesehatan')
+            );
+    }
+
+    /** Badge kesehatan menampilkan status terakhir tiap sistem. */
+    public function test_halaman_menampilkan_status_kesehatan(): void
+    {
+        $admin = $this->buatPengguna('Admin Jejak Sehat');
+
+        KesehatanBridging::create([
+            'sistem' => 'satusehat',
+            'endpoint' => 'https://contoh.invalid/satusehat',
+            'status' => 'terhubung',
+            'kode_http' => 200,
+            'latency_ms' => 120,
+            'diperiksa_pada' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/integrasi/jejak-bridging')
+            ->assertOk()
+            ->assertInertia(fn ($hal) => $hal
+                ->where('kesehatan.satusehat.status', 'terhubung')
+                ->where('kesehatan.satusehat.kode_http', 200)
             );
     }
 

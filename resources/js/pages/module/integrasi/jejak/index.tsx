@@ -39,6 +39,14 @@ interface Filter {
     cari: string;
 }
 
+interface KesehatanSistem {
+    status: string;
+    kode_http: number | null;
+    latency_ms: number | null;
+    pesan: string | null;
+    diperiksa_pada: string | null;
+}
+
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Integrasi', href: '/integrasi/jejak-bridging' },
     { title: 'Jejak Bridging', href: '/integrasi/jejak-bridging' },
@@ -67,8 +75,16 @@ const kodHttpBadge = (kode: number | null) => {
     );
 };
 
+const badgeKesehatan = (status: string) => {
+    if (status === 'terhubung')
+        return <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">Terhubung</Badge>;
+    if (status === 'terputus')
+        return <Badge variant="outline" className="border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400">Terputus</Badge>;
+    return <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">Belum dikonfigurasi</Badge>;
+};
+
 export default function Jejak() {
-    const { daftar, filter } = usePage<{ daftar: Daftar; filter: Filter }>().props;
+    const { daftar, filter, kesehatan } = usePage<{ daftar: Daftar; filter: Filter; kesehatan: Record<string, KesehatanSistem> }>().props;
     const [cari, setCari] = useState(filter.cari);
     const [sistem, setSistem] = useState(filter.sistem);
     const [status, setStatus] = useState(filter.status);
@@ -84,6 +100,24 @@ export default function Jejak() {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Jejak Bridging" />
             <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Kesehatan Bridging (Watcher)</CardTitle>
+                        <CardDescription>
+                            Hasil pemeriksaan konektivitas terakhir per sistem (diperiksa per jam oleh scheduler).
+                            {Object.keys(kesehatan ?? {}).length === 0 && ' Belum ada pemeriksaan — jalankan php artisan bridging:cek-kesehatan.'}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap gap-2">
+                        {Object.entries(kesehatan ?? {}).map(([nama, info]) => (
+                            <div key={nama} className="flex items-center gap-2 rounded-md border px-3 py-1.5" title={`${info.pesan ?? ''}${info.latency_ms !== null ? ` (${info.latency_ms} ms)` : ''}${info.diperiksa_pada ? ` · ${info.diperiksa_pada}` : ''}`}>
+                                <span className="text-sm font-medium">{labelSistem[nama] ?? nama}</span>
+                                {badgeKesehatan(info.status)}
+                                {info.kode_http !== null && <span className="text-xs text-muted-foreground">{info.kode_http}</span>}
+                            </div>
+                        ))}
+                    </CardContent>
+                </Card>
                 <Card>
                     <CardHeader>
                         <CardTitle>Jejak Bridging (Audit Sendiri)</CardTitle>

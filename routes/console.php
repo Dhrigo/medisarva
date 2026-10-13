@@ -20,3 +20,9 @@ Schedule::command('demo:reset', ['--force'])
     ->daily()
     ->at('02:00')
     ->description('Hapus data demo dan kembalikan ke data awal (migrate:fresh + seed)');
+
+// Watcher kesehatan bridging (pola Omega http_bridging_watcher): cek ringan
+// tiap jam agar petugas tahu sistem mana yang down sebelum antrean menumpuk.
+Schedule::command('bridging:cek-kesehatan')
+    ->hourly()
+    ->description('Periksa konektivitas tiap sistem bridging dan simpan hasilnya');
