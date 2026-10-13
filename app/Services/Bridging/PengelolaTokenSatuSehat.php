@@ -44,11 +44,16 @@ final class PengelolaTokenSatuSehat
             );
         }
 
-        $respons = Http::asForm()->post($url, [
-            'grant_type' => 'client_credentials',
-            'client_id' => $clientId,
-            'client_secret' => $clientSecret,
-        ]);
+        // Gateway Apigee Satu Sehat menuntut grant_type pada QUERY STRING,
+        // bukan di badan permintaan — di badan ia membalas 401 walau kredensial
+        // benar (laporan serapan 14 Okt dengan kredensial riil sandbox).
+        $respons = Http::asForm()->post(
+            $url.(str_contains($url, '?') ? '&' : '?').'grant_type=client_credentials',
+            [
+                'client_id' => $clientId,
+                'client_secret' => $clientSecret,
+            ],
+        );
 
         if (! $respons->successful()) {
             throw new \RuntimeException('Pengambilan token Satu Sehat gagal: HTTP '.$respons->status());
