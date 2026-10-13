@@ -24,6 +24,7 @@ use App\Http\Controllers\Module\Gudang\Stok_Barang_Controller;
 use App\Http\Controllers\Module\Gudang\Stok_Inventaris_Controller;
 use App\Http\Controllers\Module\Gudang\Stok_Inventaris_Klinik_Controller;
 use App\Http\Controllers\Module\Gudang\Stok_Obat_Klinik_Controller;
+use App\Http\Controllers\Module\Integrasi\Jejak_Bridging_Controller;
 use App\Http\Controllers\Module\Kasir\Kasir_Controller;
 use App\Http\Controllers\Module\Laporan\Laporan_Controller;
 use App\Http\Controllers\Module\Laporan\Laporan_Gudang_Obat_Controller;
@@ -452,6 +453,11 @@ Route::get('/', function () {
 // Pemicu reset demo dari luar (cron InfinityFree yang GET, pipeline GitLab terjadwal, dsb.).
 // Tanpa middleware auth — dipengaman lewat token di controller (header atau kueri).
 Route::match(['get', 'post'], '/demo/reset-webhook', [Webhook_Reset_Controller::class, 'reset']);
+
+Route::middleware(['auth', 'verified'])->prefix('integrasi')->as('integrasi.')->group(function () {
+    // Jejak bridging (audit N-58): semua panggilan keluar yang tercatat.
+    Route::get('/jejak-bridging', [Jejak_Bridging_Controller::class, 'index'])->name('jejak.index');
+});
 
 Route::middleware(['auth', 'verified'])->prefix('pasien')->as('pasien.')->group(
     function () {

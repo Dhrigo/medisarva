@@ -14,6 +14,7 @@ use App\Models\Module\Pemdaftaran\Pendaftaran;
 use App\Models\Module\Pemdaftaran\Pendaftaran_status;
 use App\Models\Module\SDM\Dokter;
 use App\Models\Settings\Set_Bpjs;
+use App\Services\Antrean\PemberiNomorAntrean;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -181,7 +182,7 @@ class MJKN_Controller extends Controller
 
         // === 4. Cek dan ambil pasien ===
         $pasien = null;
-        if ($data['norm']) {
+        if (($data['norm'] ?? '') !== '') {
             $pasien = Pasien::where('no_rm', $data['norm'])->first();
         }
         if (! $pasien) {
@@ -226,27 +227,21 @@ class MJKN_Controller extends Controller
         }
 
         // === 9. Simpan antrian ===
-        $antrian = Loket::where('poli_id', $poli->id)->first();
+        $loket = Loket::query()->where('poli_id', $poli->id)->distinct()->orderBy('id')->first();
 
-        if (! $antrian) {
+        if (! $loket) {
             return response()->json([
                 'metadata' => ['message' => 'Loket tidak ditemukan untuk poli ini', 'code' => 201],
             ]);
         }
 
-        $tglcek = Carbon::parse($data['tanggalperiksa']);
-        $prefix = $antrian->nama;
-
-        // Hitung jumlah pendaftaran dengan prefix yang EXACT pada hari yang sama
-        // Menggunakan REGEXP untuk memastikan format exact: PREFIX-ANGKA
-        // Pattern: ^PREFIX-[0-9]+$ (contoh: ^A-[0-9]+$ akan match A-1, A-2, tapi tidak AB-1)
-        $count = Pendaftaran::where('antrian', 'REGEXP', '^'.$prefix.'-[0-9]+$')
-            ->whereDate('tanggal_kujungan', $tglcek)
-            ->count();
-
-        // Nomor antrian berikutnya adalah count + 1
-        $nextNumber = $count + 1;
-        $antrianBaru = $prefix.'-'.$nextNumber;
+        // Nomor antrian dari SATU sumber kebenaran yang dipakai juga jalur
+        // pendaftaran lokal: kunci GET_LOCK + pola sama sehingga nomor yang
+        // dikirim ke JKN Mobile selalu sama dengan pendaftarans.antrian
+        // (laporan: nomor MJKN vs pendaftaran suka berbeda). Baris
+        // pendaftaran dibuat DI DALAM kunci — nomor tidak bisa dipakai dua kali.
+        $antrianBaru = '';
+        $nomorRegisterTerpilih = '';
 
         // Generate nomor_register mengikuti modul pendaftaran (Format: RRR-KK-JJMM-DDMMYY)
         $tanggalObj = Carbon::parse($tgl);
@@ -266,41 +261,49 @@ class MJKN_Controller extends Controller
             $kodeKelamin = '02';
         }
 
-        $no_registrasi = DB::transaction(function () use ($tanggalObj, $tanggalStr, $jamhadir, $kodeKelamin) {
-            $maxAttempts = 100;
-            $attempt = 0;
+        /**
+         * Generator nomor register diabstraksi supaya dipanggil di dalam kunci
+         * antrean: hitung + tulis jadi satu, tidak bisa dipakai dua kali.
+         *
+         * @return string
+         */
+        $buangNomorRegister = function () use ($tanggalObj, $tanggalStr, $jamhadir, $kodeKelamin): string {
+            return DB::transaction(function () use ($tanggalObj, $tanggalStr, $jamhadir, $kodeKelamin) {
+                $maxAttempts = 100;
+                $attempt = 0;
 
-            do {
-                // Generate sequential number berdasarkan jumlah pendaftaran per JAM hari ini
-                // Hitung pendaftaran dengan jam yang sama pada hari yang sama
-                $countThisHour = Pendaftaran::whereDate('tanggal_kujungan', $tanggalObj->toDateString())
-                    ->where('nomor_register', 'like', '%-'.$kodeKelamin.'-'.$jamhadir.'%')
-                    ->lockForUpdate()
-                    ->count();
+                do {
+                    // Generate sequential number berdasarkan jumlah pendaftaran per JAM hari ini
+                    // Hitung pendaftaran dengan jam yang sama pada hari yang sama
+                    $countThisHour = Pendaftaran::whereDate('tanggal_kujungan', $tanggalObj->toDateString())
+                        ->where('nomor_register', 'like', '%-'.$kodeKelamin.'-'.$jamhadir.'%')
+                        ->lockForUpdate()
+                        ->count();
 
-                // Kombinasi counter + attempt untuk memastikan unique
-                $sequenceNumber = str_pad((string) ($countThisHour + 1 + $attempt), 3, '0', STR_PAD_LEFT);
+                    // Kombinasi counter + attempt untuk memastikan unique
+                    $sequenceNumber = str_pad((string) ($countThisHour + 1 + $attempt), 3, '0', STR_PAD_LEFT);
 
-                // Format: RRR-KK-JJMM-DDMMYY
-                $nomorRegister = $sequenceNumber.'-'.$kodeKelamin.'-'.$jamhadir.substr($tanggalStr, 4, 2).'-'.$tanggalStr;
+                    // Format: RRR-KK-JJMM-DDMMYY
+                    $nomorRegister = $sequenceNumber.'-'.$kodeKelamin.'-'.$jamhadir.substr($tanggalStr, 4, 2).'-'.$tanggalStr;
 
-                // Cek apakah nomor sudah digunakan
-                $exists = Pendaftaran::where('nomor_register', $nomorRegister)
-                    ->lockForUpdate()
-                    ->exists();
+                    // Cek apakah nomor sudah digunakan
+                    $exists = Pendaftaran::where('nomor_register', $nomorRegister)
+                        ->lockForUpdate()
+                        ->exists();
 
-                if (! $exists) {
-                    return $nomorRegister;
-                }
+                    if (! $exists) {
+                        return $nomorRegister;
+                    }
 
-                $attempt++;
-            } while ($attempt < $maxAttempts);
+                    $attempt++;
+                } while ($attempt < $maxAttempts);
 
-            // Fallback: gunakan microtime untuk memastikan 100% unique
-            $uniqueId = str_pad((string) ((int) (microtime(true) * 1000) % 1000), 3, '0', STR_PAD_LEFT);
+                // Fallback: gunakan microtime untuk memastikan 100% unique
+                $uniqueId = str_pad((string) ((int) (microtime(true) * 1000) % 1000), 3, '0', STR_PAD_LEFT);
 
-            return $uniqueId.'-'.$kodeKelamin.'-'.$jamhadir.substr($tanggalStr, 4, 2).'-'.$tanggalStr;
-        }, 5);
+                return $uniqueId.'-'.$kodeKelamin.'-'.$jamhadir.substr($tanggalStr, 4, 2).'-'.$tanggalStr;
+            }, 5);
+        };
 
         // Tentukan Penjamin JKN (BPJS)
         $penjamin = Penjamin::where('nama', 'like', '%BPJS%')->first();
@@ -313,17 +316,32 @@ class MJKN_Controller extends Controller
         // Gunakan jam sekarang untuk tanggal_kujungan pada tanggal periksa
         $tanggalKunjungan = $tgl.' '.now()->format('H:i:s');
 
-        Pendaftaran::create([
-            'nomor_rm' => $pasien->no_rm,
-            'pasien_id' => $pasien->id,
-            'nomor_register' => $no_registrasi,
-            'tanggal_kujungan' => $tanggalKunjungan,
-            'poli_id' => $poli->id,
-            'dokter_id' => $dokter->id,
-            'Penjamin' => $penjamin_id,
-            'antrian' => $antrianBaru,
-            'status' => 3, // 1=offline, 2=online, 3=bpjs/mjkn
-        ]);
+        // Semua tulis di dalam satu kunci antrean: hitung nomor + buat baris
+        // + status awal — respons BPJS sudah pasti identik dengan baris di DB.
+        app(PemberiNomorAntrean::class)->beriNomor(
+            $data['tanggalperiksa'],
+            $poli->id,
+            $dokter->id,
+            function (string $nomor) use ($pasien, $poli, $dokter, $penjamin_id, $tanggalKunjungan, $buangNomorRegister, &$antrianBaru, &$nomorRegisterTerpilih): void {
+                $antrianBaru = $nomor;
+                $nomorRegisterTerpilih = $buangNomorRegister();
+
+                Pendaftaran::create([
+                    'nomor_rm' => $pasien->no_rm,
+                    'pasien_id' => $pasien->id,
+                    'nomor_register' => $nomorRegisterTerpilih,
+                    'tanggal_kujungan' => $tanggalKunjungan,
+                    'poli_id' => $poli->id,
+                    'dokter_id' => $dokter->id,
+                    'Penjamin' => $penjamin_id,
+                    'antrian' => $antrianBaru,
+                    'status' => 3, // 1=offline, 2=online, 3=bpjs/mjkn
+                ]);
+            }
+        );
+        $no_registrasi = $nomorRegisterTerpilih;
+        preg_match('/\d+/', $antrianBaru, $matchBaru);
+        $nextNumber = (int) ($matchBaru[0] ?? 0);
 
         // Simpan status kehadiran di pelayanan_statuses (0: belum hadir, 1: terdaftar, 2: hadir)
         Pelayanan_status::updateOrCreate(

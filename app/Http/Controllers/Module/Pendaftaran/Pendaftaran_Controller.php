@@ -26,6 +26,7 @@ use App\Models\Module\Pelayanan\Pelayanan_status;
 use App\Models\Module\Pemdaftaran\Pendaftaran;
 use App\Models\Module\SDM\Dokter;
 use App\Models\Module\SDM\DokterJadwal;
+use App\Services\Antrean\PemberiNomorAntrean;
 use App\Services\Pendaftaran\FinalisasiKunjungan;
 use App\Traits\AtomicLock;
 use Carbon\Carbon;
@@ -480,23 +481,33 @@ class Pendaftaran_Controller extends Controller
                 // Generate nomor register: RRR-KK-JJMM-DDMMYY
                 $nomorRegister = $this->generateNomorRegister($request->tanggal, $request->jam, $pasien);
 
-                // Generate nomor antrian
-                $antrian = $this->generateAntrian($request->tanggal, $poli->id, $dokter->id);
+                // Generate nomor antrian via satu sumber kebenaran (berkunci
+                // GET_LOCK) agar identik dengan jalur MJKN (laporan 13 Okt).
+                // Baris pendaftaran dibuat DI DALAM kunci agar nomor tak mendua.
+                $pendaftaran = null;
+                $antrian = '';
+                app(PemberiNomorAntrean::class)->beriNomor(
+                    $request->tanggal,
+                    $poli->id,
+                    $dokter->id,
+                    function (string $nomor) use ($request, $pasien, $nomorRegister, $perawatan, &$pendaftaran, &$antrian): void {
+                        $antrian = $nomor;
 
-                // Simpan data pendaftaran
-                $pendaftaran = Pendaftaran::create([
-                    'nomor_register' => $nomorRegister,
-                    'tanggal_kujungan' => $request->tanggal.' '.$request->jam.':00',
-                    'nomor_rm' => $pasien->no_rm,
-                    'antrian' => $antrian,
-                    'pasien_id' => $request->pasien_id,
-                    'poli_id' => $request->poli_id,
-                    'dokter_id' => $request->dokter_id,
-                    'Penjamin' => $request->penjamin_id,
-                    'jenis_kunjungan' => $request->jenis_kunjungan,
-                    'perawatan' => $perawatan,
-                    'status' => 1, // 1=offline, 2=online, 3=bpjs/mjkn
-                ]);
+                        $pendaftaran = Pendaftaran::create([
+                            'nomor_register' => $nomorRegister,
+                            'tanggal_kujungan' => $request->tanggal.' '.$request->jam.':00',
+                            'nomor_rm' => $pasien->no_rm,
+                            'antrian' => $antrian,
+                            'pasien_id' => $request->pasien_id,
+                            'poli_id' => $request->poli_id,
+                            'dokter_id' => $request->dokter_id,
+                            'Penjamin' => $request->penjamin_id,
+                            'jenis_kunjungan' => $request->jenis_kunjungan,
+                            'perawatan' => $perawatan,
+                            'status' => 1, // 1=offline, 2=online, 3=bpjs/mjkn
+                        ]);
+                    }
+                );
 
                 // Simpan status kehadiran di pelayanan_statuses (0: belum hadir, 1: terdaftar, 2: hadir)
                 Pelayanan_status::updateOrCreate(

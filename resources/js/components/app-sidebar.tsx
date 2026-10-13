@@ -590,6 +590,13 @@ const mainNavItems: MenuItem[] = [
         icon: Monitor,
         roles: ['Admin', 'Administrasi_master_data'],
     },
+    {
+        title: 'Integrasi (Bridging)',
+        roles: ['Admin', 'Bridging'],
+        children: [
+            { title: 'Jejak Bridging', href: '/integrasi/jejak-bridging', icon: FileText, roles: ['Admin', 'Bridging'] },
+        ],
+    },
 ];
 
 // Filter menu berdasarkan role user
