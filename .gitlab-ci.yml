@@ -69,7 +69,8 @@ deploy-vps:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web" && $DEPLOY_HOST != null'
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $DEPLOY_HOST != null'
-    # TIDAK jalan di push biasa — hanya tombol Run pipeline / schedule.
+    - if: '$CI_PIPELINE_SOURCE == "api" && $DEPLOY_HOST != null'
+    # TIDAK jalan di push biasa — hanya tombol Run pipeline / schedule / API.
   before_script:
     - command -v rsync >/dev/null && command -v unzip >/dev/null && command -v zip >/dev/null || (echo "butuh rsync/unzip/zip di runner"; exit 1)
     - |
