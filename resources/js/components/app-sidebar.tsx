@@ -118,9 +118,22 @@ const mainNavItems: MenuItem[] = [
     },
     {
         title: 'Pasien',
-        href: '/pasien',
         icon: Users,
-        roles: ['Admin', 'Pendaftaran'],
+        roles: ['Admin', 'Pendaftaran', 'Dokter', 'Perawat', 'Bidan'],
+        children: [
+            {
+                title: 'Data Pasien',
+                href: '/pasien',
+                icon: Users,
+                roles: ['Admin', 'Pendaftaran'],
+            },
+            {
+                title: 'CPPT',
+                href: '/cppt',
+                icon: ClipboardList,
+                roles: ['Admin', 'Dokter', 'Perawat', 'Bidan'],
+            },
+        ],
     },
     {
         title: 'Pendaftaran',
@@ -158,12 +171,6 @@ const mainNavItems: MenuItem[] = [
                 roles: ['Admin', 'Perawat'],
             },
         ],
-    },
-    {
-        title: 'CPPT',
-        href: '/cppt',
-        icon: ClipboardList,
-        roles: ['Admin', 'Dokter', 'Perawat', 'Bidan'],
     },
     {
         title: 'Pelayanan Penunjang',
