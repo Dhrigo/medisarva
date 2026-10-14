@@ -639,7 +639,6 @@ export default function PendaftaranDashboard() {
     // Auto-fetch data when filter tanggal changes
     useEffect(() => {
         const fetchData = async () => {
-            console.log('Filter tanggal changed to:', filterTanggal); // Debug
             setLoading(true);
             setCurrentPage(1);
 
@@ -686,15 +685,12 @@ export default function PendaftaranDashboard() {
             (i) => String(i?.status?.status_pendaftaran) === '2' || String(i?.status?.status_pendaftaran) === '3',
         );
 
-
-
         if (visibleItems.length === 0) return;
 
         // Hindari request berulang jika sudah ada di cache
         const itemsToCheck = visibleItems.filter(
             (i) => permintaanAvailability[i.nomor_register] === undefined,
         );
-
 
         if (itemsToCheck.length === 0) return;
 
@@ -907,8 +903,6 @@ export default function PendaftaranDashboard() {
         }
     };
 
-
-
     const fetchHariList = async () => {
         try {
             const hariResponse = await fetch('/api/master/hari', {
@@ -942,8 +936,6 @@ export default function PendaftaranDashboard() {
             const month = String(dateToUse.getMonth() + 1).padStart(2, '0');
             const day = String(dateToUse.getDate()).padStart(2, '0');
             const formattedDate = `${year}-${month}-${day}`;
-
-            console.log('Fetching data for date:', formattedDate, 'from date object:', dateToUse); // Debug log
 
             const pendaftaranResponse = await fetch(`/api/pendaftaran/data?tanggal=${formattedDate}`, {
                 method: 'GET',
@@ -1749,7 +1741,6 @@ export default function PendaftaranDashboard() {
                     </Button>
                 </div>
 
-
                 {/* Search and Filter Section */}
                 <Card className="mt-6">
                     <CardHeader>
@@ -2051,8 +2042,6 @@ export default function PendaftaranDashboard() {
 
                                                                 return null;
                                                             })()}
-
-
 
                                                             {/* Untuk status 1: tampilkan dropdown dengan banyak opsi - HANYA jika data lengkap */}
                                                             {(() => {

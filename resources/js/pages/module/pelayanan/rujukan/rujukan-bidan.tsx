@@ -168,7 +168,6 @@ export default function RujukanBidan() {
     }, [icd10List, icd10Query]);
     const limitedIcd10 = useMemo(() => icd10Options.slice(0, 4), [icd10Options]);
 
-
     // Prevent empty detail screen: force user to choose opsi terlebih dahulu
     useEffect(() => {
         if (activeTab === 'detail-rujukan' && !formData.opsi_rujukan) {
@@ -179,7 +178,6 @@ export default function RujukanBidan() {
     // Load existing rujukan data if available
     useEffect(() => {
         if (existingRujukan) {
-            console.log('Loading existing rujukan data:', existingRujukan);
             setFormData({
                 jenis_rujukan: existingRujukan.jenis_rujukan || '',
                 tujuan_rujukan: existingRujukan.tujuan_rujukan || '',
@@ -300,7 +298,6 @@ export default function RujukanBidan() {
                         // Event listener untuk mendeteksi print dialog
                         iframe.contentWindow?.addEventListener('afterprint', cleanup);
                         iframe.contentWindow?.addEventListener('beforeprint', () => {
-                            console.log('Print dialog opened');
                         });
 
                         // Fallback jika event tidak terdeteksi - tunggu lebih lama
@@ -400,11 +397,9 @@ export default function RujukanBidan() {
         return payload;
     };
 
-
     // Handle simpan saja (database) - menggunakan Inertia.post
     const handleSimpan = () => {
         const payload = buildPayload();
-        console.log('Saving rujukan data:', payload);
 
         setShowConfirmModal(false);
 
@@ -422,14 +417,12 @@ export default function RujukanBidan() {
         });
     };
 
-
     // Handle simpan + print - menggunakan Inertia.post
     const handlePrint = () => {
         const payload = buildPayload();
         // Tambahkan flag print
         (payload as any).print_after_save = true;
 
-        console.log('Saving and printing rujukan data:', payload);
         setShowConfirmModal(false);
 
         // Gunakan Inertia.post agar controller menangani redirect
@@ -551,117 +544,6 @@ export default function RujukanBidan() {
         // Backend expects Y-m-d; input type="date" already provides this
         return raw || '';
     };
-
-    // Validasi TACC rules
-    // const validateTaccRules = () => {
-    //     // Cek apakah user sudah mengisi semua field
-    //     if (!taccInputs.type) {
-    //         toast.error('Harap pilih tipe rule');
-    //         return false;
-    //     }
-
-    //     if (taccInputs.type === 'time' && !taccInputs.operator) {
-    //         toast.error('Harap pilih operator');
-    //         return false;
-    //     }
-
-    //     if (!taccInputs.value) {
-    //         toast.error('Harap isi nilai');
-    //         return false;
-    //     }
-
-    //     // Cari rule yang sesuai dengan input user di database
-    //     console.log('=== TACC Validation Debug ===');
-    //     console.log('User Inputs:', taccInputs);
-    //     console.log('Available Rules:', taccRules);
-
-    //     const matchingRule = taccRules.find(rule => {
-    //         console.log(`\nChecking rule:`, rule);
-
-    //         if (rule.type !== taccInputs.type) {
-    //             console.log(`❌ Type mismatch: rule.type="${rule.type}" !== taccInputs.type="${taccInputs.type}"`);
-    //             return false;
-    //         }
-
-    //         if (taccInputs.value === rule.value) {
-    //             console.log(`✅ Exact match found: taccInputs.value="${taccInputs.value}" === rule.value="${rule.value}"`);
-    //             return true;
-    //         }
-
-    //         if (rule.type === 'time') {
-    //             console.log('Checking TIME rule...');
-    //             // Format database: ">|5", ">=|5", dll
-    //             const [dbOperator, dbThreshold] = rule.value.split('|');
-    //             const userValue = parseInt(taccInputs.value);
-    //             const dbThresholdNum = parseInt(dbThreshold);
-
-    //             console.log(`  DB Operator: "${dbOperator}", DB Threshold: ${dbThresholdNum}`);
-    //             console.log(`  User Operator: "${taccInputs.operator}", User Value: ${userValue}`);
-
-    //             // Cek apakah operator sama
-    //             if (dbOperator !== taccInputs.operator) {
-    //                 console.log(`  ❌ Operator mismatch: "${dbOperator}" !== "${taccInputs.operator}"`);
-    //                 return false;
-    //             }
-
-    //             // Validasi apakah nilai user memenuhi rule
-    //             if (dbOperator === '>' && userValue <= dbThresholdNum) {
-    //                 console.log(`  ❌ Failed: ${userValue} <= ${dbThresholdNum} (operator: >)`);
-    //                 return false;
-    //             }
-    //             if (dbOperator === '>=' && userValue < dbThresholdNum) {
-    //                 console.log(`  ❌ Failed: ${userValue} < ${dbThresholdNum} (operator: >=)`);
-    //                 return false;
-    //             }
-    //             if (dbOperator === '<' && userValue >= dbThresholdNum) {
-    //                 console.log(`  ❌ Failed: ${userValue} >= ${dbThresholdNum} (operator: <)`);
-    //                 return false;
-    //             }
-    //             if (dbOperator === '<=' && userValue > dbThresholdNum) {
-    //                 console.log(`  ❌ Failed: ${userValue} > ${dbThresholdNum} (operator: <=)`);
-    //                 return false;
-    //             }
-
-    //             console.log(`  ✅ TIME rule matched!`);
-    //             return true;
-    //         } else if (rule.type === 'age') {
-    //             console.log('Checking AGE rule...');
-    //             // Age: minimal value
-    //             const userAge = parseInt(taccInputs.value);
-    //             const requiredAge = parseInt(rule.value);
-    //             console.log(`  User Age: ${userAge}, Required Age: ${requiredAge}`);
-
-    //             const result = userAge >= requiredAge;
-    //             console.log(`  ${result ? '✅' : '❌'} ${userAge} >= ${requiredAge} = ${result}`);
-    //             return result;
-    //         } else if (rule.type === 'complication' || rule.type === 'comorbidity') {
-    //             console.log(`Checking ${rule.type.toUpperCase()} rule...`);
-    //             // Exact match ICD10
-    //             const userValueUpper = taccInputs.value.toUpperCase();
-    //             const ruleValueUpper = rule.value.toUpperCase();
-    //             console.log(`  User Value: "${userValueUpper}", Rule Value: "${ruleValueUpper}"`);
-
-    //             const result = userValueUpper === ruleValueUpper;
-    //             console.log(`  ${result ? '✅' : '❌'} Match result: ${result}`);
-    //             return result;
-    //         }
-
-    //         console.log('❌ No matching condition');
-    //         return false;
-    //     });
-
-    //     console.log('\n=== Validation Result ===');
-    //     console.log('Matching Rule:', matchingRule);
-
-    //     if (!matchingRule) {
-    //         console.log('❌ No matching rule found!');
-    //         toast.error('Kriteria TACC tidak sesuai dengan rules yang ada');
-    //         return false;
-    //     }
-
-    //     console.log('✅ Validation passed!');
-    //     return true;
-    // };
 
     const getRuleLabel = (type: string) => {
         switch (type) {
@@ -789,8 +671,6 @@ export default function RujukanBidan() {
                                     </SelectContent>
                                 </Select>
                             </div>
-
-
 
                             {/* Value Input */}
                             <div className="space-y-1">
@@ -1589,8 +1469,6 @@ export default function RujukanBidan() {
                                                 </div>
                                             </div>
                                         )}
-
-
 
                                         <div className="flex justify-between">
                                             <Button type="button" variant="outline" onClick={() => setActiveTab('opsi-rujukan')}>
