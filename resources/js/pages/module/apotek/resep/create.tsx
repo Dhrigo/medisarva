@@ -4,10 +4,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronsUpDown, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 
 interface ItemBaru {
     kode_barang: string;
@@ -29,8 +32,25 @@ interface FrekuensiResep {
     kategori?: { nama?: string } | null;
 }
 
+interface PendaftaranPilih {
+    id: number;
+    nomor_register: string;
+    tanggal_kujungan?: string | null;
+    pasien_id?: number | null;
+    dokter_id?: number | null;
+    pasien?: { id: number; nama: string; no_rm: string } | null;
+    dokter?: { id: number; nama: string } | null;
+}
+
+interface DokterPilih {
+    id: number;
+    nama: string;
+}
+
 interface PageProps {
     pendaftaran_id?: number;
+    pendaftarans?: PendaftaranPilih[];
+    dokters?: DokterPilih[];
     frekuensi_resep?: FrekuensiResep[];
     flash?: { error?: string };
 }
@@ -47,7 +67,9 @@ const KOSONG: ItemBaru = {
 };
 
 function Create() {
-    const props = (window as { __props?: PageProps }).__props ?? {};
+    const props = usePage().props as unknown as PageProps;
+    const daftarPendaftaran = props.pendaftarans ?? [];
+    const daftarDokter = props.dokters ?? [];
 
     const { data, setData, post, processing, errors } = useForm({
         pendaftaran_id: String(props.pendaftaran_id ?? ''),
@@ -57,6 +79,18 @@ function Create() {
         formularium: 3,
         items: [{ ...KOSONG }] as ItemBaru[],
     });
+
+    const [bukaPicker, setBukaPicker] = useState(false);
+    const terpilih = daftarPendaftaran.find((p) => String(p.id) === String(data.pendaftaran_id));
+
+    const pilihPendaftaran = (id: string) => {
+        const p = daftarPendaftaran.find((x) => String(x.id) === id);
+        setData('pendaftaran_id', id);
+        // ID pasien & dokter terisi otomatis dari pendaftaran yang dipilih.
+        setData('pasien_id', p?.pasien?.id != null ? String(p.pasien.id) : p?.pasien_id != null ? String(p.pasien_id) : '');
+        setData('dokter_id', p?.dokter?.id != null ? String(p.dokter.id) : p?.dokter_id != null ? String(p.dokter_id) : '');
+        setBukaPicker(false);
+    };
 
     const [showError, setShowError] = useState(false);
 
@@ -109,36 +143,73 @@ function Create() {
                     <CardContent className="space-y-4 pt-6">
                         <div className="grid gap-4 sm:grid-cols-3">
                             <div>
-                                <Label htmlFor="pendaftaran_id">ID Pendaftaran</Label>
-                                <Input
-                                    id="pendaftaran_id"
-                                    type="number"
-                                    value={data.pendaftaran_id}
-                                    onChange={(e) => setData('pendaftaran_id', e.target.value)}
-                                    className="mt-1"
-                                />
+                                <Label>Pendaftaran</Label>
+                                <Popover open={bukaPicker} onOpenChange={setBukaPicker}>
+                                    <PopoverTrigger asChild>
+                                        <Button type="button" variant="outline" role="combobox" className="mt-1 w-full justify-between font-normal">
+                                            {terpilih
+                                                ? `${terpilih.nomor_register} — ${terpilih.pasien?.nama ?? ''}`
+                                                : 'Pilih pendaftaran...'}
+                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[320px] p-0" align="start">
+                                        <Command>
+                                            <CommandInput placeholder="Cari no. register / nama / RM..." />
+                                            <CommandList>
+                                                <CommandEmpty>Tidak ada pendaftaran ditemukan.</CommandEmpty>
+                                                <CommandGroup>
+                                                    {daftarPendaftaran.map((p) => (
+                                                        <CommandItem
+                                                            key={p.id}
+                                                            value={`${p.nomor_register} ${p.pasien?.nama ?? ''} ${p.pasien?.no_rm ?? ''}`}
+                                                            onSelect={() => pilihPendaftaran(String(p.id))}
+                                                        >
+                                                            <Check
+                                                                className={cn(
+                                                                    'mr-2 h-4 w-4',
+                                                                    String(data.pendaftaran_id) === String(p.id) ? 'opacity-100' : 'opacity-0',
+                                                                )}
+                                                            />
+                                                            {p.nomor_register} — {p.pasien?.nama ?? '-'}
+                                                            {p.pasien?.no_rm ? ` (${p.pasien.no_rm})` : ''}
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
                                 {errors.pendaftaran_id && <p className="mt-1 text-sm text-destructive">{errors.pendaftaran_id}</p>}
                             </div>
                             <div>
-                                <Label htmlFor="pasien_id">ID Pasien</Label>
+                                <Label>Pasien <span className="font-normal text-muted-foreground">(otomatis)</span></Label>
                                 <Input
-                                    id="pasien_id"
-                                    type="number"
-                                    value={data.pasien_id}
-                                    onChange={(e) => setData('pasien_id', e.target.value)}
-                                    className="mt-1"
+                                    value={terpilih?.pasien ? `${terpilih.pasien.nama} (${terpilih.pasien.no_rm})` : ''}
+                                    readOnly
+                                    placeholder="Pilih pendaftaran dulu"
+                                    className="mt-1 bg-muted"
                                 />
                                 {errors.pasien_id && <p className="mt-1 text-sm text-destructive">{errors.pasien_id}</p>}
                             </div>
                             <div>
-                                <Label htmlFor="dokter_id">ID Dokter</Label>
-                                <Input
-                                    id="dokter_id"
-                                    type="number"
-                                    value={data.dokter_id}
-                                    onChange={(e) => setData('dokter_id', e.target.value)}
-                                    className="mt-1"
-                                />
+                                <Label>Dokter <span className="font-normal text-muted-foreground">(otomatis, bisa diubah)</span></Label>
+                                <Select
+                                    value={data.dokter_id !== '' ? String(data.dokter_id) : 'tanpa'}
+                                    onValueChange={(v) => setData('dokter_id', v === 'tanpa' ? '' : v)}
+                                >
+                                    <SelectTrigger className="mt-1">
+                                        <SelectValue placeholder="Pilih dokter" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="tanpa">Tanpa dokter</SelectItem>
+                                        {daftarDokter.map((d) => (
+                                            <SelectItem key={d.id} value={String(d.id)}>
+                                                {d.nama}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
 

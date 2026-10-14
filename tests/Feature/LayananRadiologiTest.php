@@ -43,7 +43,7 @@ final class LayananRadiologiTest extends TestCase
         return RadiologiOrder::create([
             'episode_type' => 'pendaftaran',
             'episode_id' => 1,
-            'tanggal' => '2026-10-14 08:00:00',
+            'tanggal' => $ambil('tanggal', now()->toDateTimeString()),
             'prioritas' => $ambil('prioritas', PrioritasRadiologi::Rutin),
             'status' => StatusOrderRadiologi::Draf,
             'hamil' => $ambil('hamil', false),
@@ -68,14 +68,16 @@ final class LayananRadiologiTest extends TestCase
 
     public function test_verifikasi_menetapkan_target_baca_menurut_prioritas(): void
     {
-        $order = $this->order(['prioritas' => PrioritasRadiologi::Darurat]);
+        // Tanggal relatif (bukan hardcode) agar uji tak kedaluwarsa.
+        $tanggal = now()->startOfMinute();
+        $order = $this->order(['prioritas' => PrioritasRadiologi::Darurat, 'tanggal' => $tanggal->toDateTimeString()]);
         $this->tambahItem($order);
 
         $this->layanan->verifikasi($order);
 
         $this->assertSame(StatusOrderRadiologi::Diverifikasi, $order->fresh()->status);
         $this->assertSame(
-            '2026-10-14 09:00:00',
+            $tanggal->copy()->addHour()->format('Y-m-d H:i:s'),
             $order->fresh()->target_baca->format('Y-m-d H:i:s'),
             'Darurat harus terbaca dalam sejam.',
         );
@@ -83,13 +85,14 @@ final class LayananRadiologiTest extends TestCase
 
     public function test_verifikasi_rutin_memberi_jendela_24_jam(): void
     {
-        $order = $this->order(['prioritas' => PrioritasRadiologi::Rutin]);
+        $tanggal = now()->startOfMinute();
+        $order = $this->order(['prioritas' => PrioritasRadiologi::Rutin, 'tanggal' => $tanggal->toDateTimeString()]);
         $this->tambahItem($order);
 
         $this->layanan->verifikasi($order);
 
         $this->assertSame(
-            '2026-10-15 08:00:00',
+            $tanggal->copy()->addHours(24)->format('Y-m-d H:i:s'),
             $order->fresh()->target_baca->format('Y-m-d H:i:s'),
         );
     }

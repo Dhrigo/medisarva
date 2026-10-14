@@ -38,6 +38,7 @@ interface CaraTerm {
 interface PageProps {
     persalinans: { data: Persalinan[]; last_page: number; current_page: number; total: number };
     caraPersalinan: CaraTerm[];
+    pendaftarans: { id: number; nomor_register: string; pasien?: { nama: string; no_rm: string } | null }[];
     flash?: { success?: string; error?: string };
 }
 
@@ -49,7 +50,7 @@ const CARA_LABEL: Record<string, string> = {
 };
 
 function Index() {
-    const { persalinans, caraPersalinan, flash } = usePage().props as unknown as PageProps;
+    const { persalinans, caraPersalinan, pendaftarans = [], flash } = usePage().props as unknown as PageProps;
 
     const [dialogBaru, setDialogBaru] = useState(false);
     const [dialogKelahiran, setDialogKelahiran] = useState<number | null>(null);
@@ -193,14 +194,19 @@ function Index() {
 
                     <div className="space-y-3">
                         <div>
-                            <Label htmlFor="pendaftaran-id">ID Pendaftaran</Label>
-                            <Input
-                                id="pendaftaran-id"
-                                type="number"
-                                value={form.pendaftaran_id}
-                                onChange={(e) => setForm((s) => ({ ...s, pendaftaran_id: e.target.value }))}
-                                className="mt-1"
-                            />
+                            <Label>Pendaftaran</Label>
+                            <Select value={form.pendaftaran_id} onValueChange={(v) => setForm((s) => ({ ...s, pendaftaran_id: v }))}>
+                                <SelectTrigger className="mt-1">
+                                    <SelectValue placeholder="Pilih pendaftaran (pasien otomatis)" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {pendaftarans.map((p) => (
+                                        <SelectItem key={p.id} value={String(p.id)}>
+                                            {p.nomor_register} — {p.pasien?.nama ?? '-'}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div>

@@ -74,4 +74,44 @@ class PropHalamanTest extends TestCase
                 ->has('penjamins')
             );
     }
+
+    /** Form resep: picker pendaftaran + dokter (tak ada lagi ketik ID mentah). */
+    public function test_form_resep_mengirim_daftar_picker(): void
+    {
+        $this->actingAs($this->buatAdmin('Admin Prop Resep'))
+            ->get('/apotek/resep/create')
+            ->assertOk()
+            ->assertInertia(fn ($hal) => $hal
+                ->component('module/apotek/resep/create')
+                ->has('pendaftarans')
+                ->has('dokters')
+                ->has('frekuensi_resep')
+            );
+    }
+
+    /** Form order radiologi: picker pendaftaran + dokter. */
+    public function test_form_radiologi_mengirim_daftar_picker(): void
+    {
+        $this->actingAs($this->buatAdmin('Admin Prop Rad'))
+            ->get('/pelayanan-penunjang/radiologi/create')
+            ->assertOk()
+            ->assertInertia(fn ($hal) => $hal
+                ->component('module/pelayanan-penunjang/radiologi/create')
+                ->has('pendaftarans')
+                ->has('dokters')
+            );
+    }
+
+    /** Dialog persalinan: daftar pendaftaran untuk picker. */
+    public function test_halaman_persalinan_mengirim_daftar_pendaftaran(): void
+    {
+        $this->actingAs($this->buatAdmin('Admin Prop Obg'))
+            ->get('/obstetri/persalinan')
+            ->assertOk()
+            ->assertInertia(fn ($hal) => $hal
+                ->component('module/obstetri/persalinan/index')
+                ->has('persalinans')
+                ->has('pendaftarans')
+            );
+    }
 }

@@ -823,29 +823,6 @@ Route::prefix('test/pdf')->group(function () {
 // Tagihan: kunjungan wajib final sebelum tagihan; terkunci tidak dapat diubah.
 // Gudang: master barang + pengeluaran BHP dengan ledger immutable.
 // Tempat tidur: papan kosong dan penugasan atomik.
-Route::middleware(['auth', 'verified', 'modul:rawat_inap'])->prefix('rawat-inap')->as('rawat-inap.')->group(function () {
-    Route::get('/tempat-tidur', [TempatTidur_Controller::class, 'index'])->name('tempat-tidur.index');
-    Route::post('/tempat-tidur/kohirkan', [TempatTidur_Controller::class, 'kohirkan'])->name('tempat-tidur.kohirkan');
-    Route::post('/tempat-tidur/lepas', [TempatTidur_Controller::class, 'lepas'])->name('tempat-tidur.lepas');
-});
-
-// Bedah: operasi dengan state machine dan durasi dihitung server.
-Route::middleware(['auth', 'verified', 'modul:bedah'])->prefix('bedah')->as('bedah.')->group(function () {
-    Route::get('/operasi', [Operasi_Controller::class, 'index'])->name('operasi.index');
-    Route::get('/operasi/create', [Operasi_Controller::class, 'create'])->name('operasi.create');
-    Route::post('/operasi', [Operasi_Controller::class, 'store'])->name('operasi.store');
-    Route::get('/operasi/{operasi}', [Operasi_Controller::class, 'show'])->name('operasi.show');
-    Route::post('/operasi/{operasi}/mulai', [Operasi_Controller::class, 'mulai'])->name('operasi.mulai');
-    Route::post('/operasi/{operasi}/selesaikan', [Operasi_Controller::class, 'selesaikan'])->name('operasi.selesaikan');
-    Route::post('/operasi/{operasi}/batalkan', [Operasi_Controller::class, 'batalkan'])->name('operasi.batalkan');
-});
-
-// Obstetri: catatan persalinan dan kelahiran.
-Route::middleware(['auth', 'verified', 'modul:obstetri'])->prefix('obstetri')->as('obstetri.')->group(function () {
-    Route::get('/persalinan', [Persalinan_Controller::class, 'index'])->name('persalinan.index');
-    Route::post('/persalinan', [Persalinan_Controller::class, 'store'])->name('persalinan.store');
-    Route::post('/persalinan/{persalinan}/kelahiran', [Persalinan_Controller::class, 'catatKelahiran'])->name('persalinan.kelahiran');
-});
 
 Route::middleware(['auth', 'verified', 'modul:gudang'])->prefix('gudang')->as('gudang.')->group(function () {
     Route::get('/barang', [GudangBarang_Controller::class, 'index'])->name('barang.index');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Obstetri;
 use App\Enums\Obstetri\CaraPersalinan;
 use App\Exceptions\PersalinanException;
 use App\Http\Controllers\Controller;
+use App\Models\Module\Pemdaftaran\Pendaftaran;
 use App\Models\Obstetri\Kelahiran;
 use App\Models\Obstetri\Persalinan;
 use App\Services\Obstetri\LayananPersalinan;
@@ -38,6 +39,12 @@ class Persalinan_Controller extends Controller
         return Inertia::render('module/obstetri/persalinan/index', [
             'persalinans' => $persalinans,
             'caraPersalinan' => CaraPersalinan::cases(),
+            // Picker pendaftaran: pasien terisi otomatis dari pendaftaran terpilih.
+            'pendaftarans' => Pendaftaran::query()
+                ->with('pasien:id,nama,no_rm')
+                ->latest('id')
+                ->limit(200)
+                ->get(['id', 'nomor_register', 'tanggal_kujungan', 'pasien_id']),
         ]);
     }
 

@@ -9,6 +9,8 @@ use App\Http\Requests\Apotek\SimpanResepRequest;
 use App\Http\Requests\Apotek\VerifikasiResepRequest;
 use App\Models\Apotek\Resep;
 use App\Models\Master\Resep\FrekuensiAturanResep;
+use App\Models\Module\Pemdaftaran\Pendaftaran;
+use App\Models\Module\SDM\Dokter;
 use App\Services\Apotek\PembatalResep;
 use App\Services\Apotek\PencatatBypass;
 use App\Services\Apotek\VerifikatorResep;
@@ -74,6 +76,20 @@ class Resep_Controller extends Controller
                 ->with('kategori')
                 ->orderBy('nama')
                 ->get(['id', 'nama', 'tipe', 'interval_jam', 'kategori_id']),
+            // Pendaftaran + dokter untuk picker: pilih pendaftaran, pasien dan
+            // dokter terisi otomatis (tak perlu ketik ID mentah).
+            'pendaftarans' => Pendaftaran::query()
+                ->with([
+                    'pasien:id,nama,no_rm',
+                    'dokter:id,nama',
+                ])
+                ->latest('id')
+                ->limit(200)
+                ->get(['id', 'nomor_register', 'tanggal_kujungan', 'pasien_id', 'dokter_id']),
+            'dokters' => Dokter::query()
+                ->orderBy('nama')
+                ->limit(200)
+                ->get(['id', 'nama']),
         ]);
     }
 

@@ -7,6 +7,8 @@ use App\Exceptions\OrderRadiologiException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Radiologi\BacaOrderRadiologiRequest;
 use App\Http\Requests\Radiologi\SimpanOrderRadiologiRequest;
+use App\Models\Module\Pemdaftaran\Pendaftaran;
+use App\Models\Module\SDM\Dokter;
 use App\Models\Radiologi\RadiologiOrder;
 use App\Services\Radiologi\LayananRadiologi;
 use Illuminate\Http\Request;
@@ -68,7 +70,21 @@ class OrderRadiologi_Controller extends Controller
     {
         Gate::authorize('radiologi.order');
 
-        return Inertia::render('module/pelayanan-penunjang/radiologi/create');
+        return Inertia::render('module/pelayanan-penunjang/radiologi/create', [
+            // Picker pendaftaran: pasien & dokter terisi otomatis.
+            'pendaftarans' => Pendaftaran::query()
+                ->with([
+                    'pasien:id,nama,no_rm',
+                    'dokter:id,nama',
+                ])
+                ->latest('id')
+                ->limit(200)
+                ->get(['id', 'nomor_register', 'tanggal_kujungan', 'pasien_id', 'dokter_id']),
+            'dokters' => Dokter::query()
+                ->orderBy('nama')
+                ->limit(200)
+                ->get(['id', 'nama']),
+        ]);
     }
 
     /**

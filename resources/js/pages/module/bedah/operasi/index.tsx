@@ -1,14 +1,10 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Head, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { CheckCircle2, Plus, Timer } from 'lucide-react';
+import { Plus, Timer } from 'lucide-react';
 import { useState } from 'react';
 
 interface Operasi {
@@ -50,33 +46,7 @@ const GOLONGAN: Record<string, string> = {
 function Index() {
     const { operasian, filters, flash } = usePage().props as unknown as PageProps;
 
-    const [dialogBaru, setDialogBaru] = useState(false);
-    const [form, setForm] = useState({
-        pendaftaran_id: '',
-        pasien_id: '',
-        jenis_operasi: '',
-        golongan_operasi: 'elective',
-        nama_operasi: '',
-        tanggal_mulai: new Date().toISOString().slice(0, 16),
-        menggunakan_implan: false,
-        jenis_implan: '',
-        nama_implan: '',
-        no_seri_implan: '',
-        laporan_operasi: '',
-    });
-
     const statusInfo = (status: string) => STATUS[status] ?? { label: status, varian: 'outline' as const };
-
-    const simpanOperasi = () => {
-        router.post(
-            '/bedah/operasi',
-            {
-                ...form,
-                menggunakan_implan: String(form.menggunakan_implan ? 1 : 0),
-            },
-            { onSuccess: () => setDialogBaru(false) },
-        );
-    };
 
     return (
         <>
@@ -88,7 +58,7 @@ function Index() {
                         <h1 className="text-2xl font-semibold">Bedah</h1>
                         <p className="text-sm text-muted-foreground">Durasi dihitung server dari waktu mulai dan selesai; implan wajib nomor seri.</p>
                     </div>
-                    <Button onClick={() => setDialogBaru(true)}>
+                    <Button onClick={() => router.visit('/bedah/operasi/create')}>
                         <Plus className="mr-2 h-4 w-4" /> Jadwalkan Operasi
                     </Button>
                 </div>
@@ -151,135 +121,6 @@ function Index() {
                 </Card>
             </div>
 
-            <Dialog open={dialogBaru} onOpenChange={setDialogBaru}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-                    <DialogHeader>
-                        <DialogTitle>Jadwalkan Operasi</DialogTitle>
-                    </DialogHeader>
-
-                    <div className="space-y-3">
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <div>
-                                <Label htmlFor="pendaftaran-id">ID Pendaftaran</Label>
-                                <Input
-                                    id="pendaftaran-id"
-                                    type="number"
-                                    value={form.pendaftaran_id}
-                                    onChange={(e) => setForm((s) => ({ ...s, pendaftaran_id: e.target.value }))}
-                                    className="mt-1"
-                                />
-                            </div>
-                            <div>
-                                <Label htmlFor="pasien-id">ID Pasien</Label>
-                                <Input
-                                    id="pasien-id"
-                                    type="number"
-                                    value={form.pasien_id}
-                                    onChange={(e) => setForm((s) => ({ ...s, pasien_id: e.target.value }))}
-                                    className="mt-1"
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <Label htmlFor="nama-operasi">Nama Operasi</Label>
-                            <Input
-                                id="nama-operasi"
-                                value={form.nama_operasi}
-                                onChange={(e) => setForm((s) => ({ ...s, nama_operasi: e.target.value }))}
-                                className="mt-1"
-                            />
-                        </div>
-
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <div>
-                                <Label htmlFor="jenis-operasi">Jenis</Label>
-                                <Input
-                                    id="jenis-operasi"
-                                    value={form.jenis_operasi}
-                                    onChange={(e) => setForm((s) => ({ ...s, jenis_operasi: e.target.value }))}
-                                    className="mt-1"
-                                />
-                            </div>
-                            <div>
-                                <Label>Golongan</Label>
-                                <Select value={form.golongan_operasi} onValueChange={(v) => setForm((s) => ({ ...s, golongan_operasi: v }))}>
-                                    <SelectTrigger className="mt-1">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="elective">Elektif</SelectItem>
-                                        <SelectItem value="emergency">Emergency</SelectItem>
-                                        <SelectItem value="cito">Cito</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-
-                        <div>
-                            <Label htmlFor="tanggal-mulai">Waktu Mulai</Label>
-                            <Input
-                                id="tanggal-mulai"
-                                type="datetime-local"
-                                value={form.tanggal_mulai}
-                                onChange={(e) => setForm((s) => ({ ...s, tanggal_mulai: e.target.value }))}
-                                className="mt-1"
-                            />
-                        </div>
-
-                        <label className="flex items-center gap-2 text-sm">
-                            <input
-                                type="checkbox"
-                                checked={form.menggunakan_implan}
-                                onChange={(e) => setForm((s) => ({ ...s, menggunakan_implan: e.target.checked }))}
-                            />
-                            Memakai implan
-                        </label>
-
-                        {form.menggunakan_implan && (
-                            <div className="grid gap-3 sm:grid-cols-3">
-                                <div>
-                                    <Label htmlFor="jenis-implan">Jenis Implan</Label>
-                                    <Input
-                                        id="jenis-implan"
-                                        value={form.jenis_implan}
-                                        onChange={(e) => setForm((s) => ({ ...s, jenis_implan: e.target.value }))}
-                                        className="mt-1"
-                                    />
-                                </div>
-                                <div>
-                                    <Label htmlFor="nama-implan">Nama Implan</Label>
-                                    <Input
-                                        id="nama-implan"
-                                        value={form.nama_implan}
-                                        onChange={(e) => setForm((s) => ({ ...s, nama_implan: e.target.value }))}
-                                        className="mt-1"
-                                    />
-                                </div>
-                                <div>
-                                    <Label htmlFor="no-seri">Nomor Seri</Label>
-                                    <Input
-                                        id="no-seri"
-                                        value={form.no_seri_implan}
-                                        onChange={(e) => setForm((s) => ({ ...s, no_seri_implan: e.target.value }))}
-                                        className="mt-1"
-                                    />
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setDialogBaru(false)}>
-                            Batal
-                        </Button>
-                        <Button onClick={simpanOperasi} disabled={!form.pendaftaran_id || !form.pasien_id || form.nama_operasi.trim() === ''}>
-                            <CheckCircle2 className="mr-2 h-4 w-4" />
-                            Jadwalkan
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
         </>
     );
 }
