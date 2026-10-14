@@ -1,6 +1,6 @@
 import '../css/app.css';
 
-import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
+import { createInertiaApp, type ResolvedComponent, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { initializeTheme } from './hooks/use-appearance';
@@ -19,7 +19,9 @@ axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 axios.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status === 419) {
+    const original = error.config as typeof error.config & { _csrfRetried?: boolean };
+    if (error.response?.status === 419 && !original?._csrfRetried) {
+      if (original) original._csrfRetried = true;
       try {
         await axios.get('/sanctum/csrf-cookie');
         return axios(error.config);
@@ -30,6 +32,16 @@ axios.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// Sesi kedaluwarsa (419) pada request Inertia: tanpa ini, Inertia menampilkan
+// dialog error mentah di semua halaman. Alihkan ke login agar pengguna bisa
+// masuk kembali; return false menekan dialog bawaan.
+router.on('httpException', (event) => {
+  if (event.detail.response.status === 419) {
+    window.location.href = '/login';
+    return false;
+  }
+});
 
 createInertiaApp({
   title: (title) => (title ? `${title} - ${appName}` : appName),
