@@ -217,7 +217,7 @@ export default function LaporanDokter() {
     const total = paginatedData?.total || 0;
 
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Laporan', href: '/laporan' },
+        { title: 'Laporan' },
         { title: 'Pelayanan Dokter', href: '/laporan/dokter' },
     ];
 

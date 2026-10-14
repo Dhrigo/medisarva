@@ -126,26 +126,6 @@ Route::middleware(['auth'])->prefix('sdm')->as('sdm.')->group(function () {
     Route::post('/payroll/{periode}/tutup', [Payroll_Controller::class, 'tutup'])->name('payroll.tutup');
     Route::post('/payroll/cuti', [Payroll_Controller::class, 'cutiStore'])->name('payroll.cuti');
 
-    // Akuntansi sederhana (COA + jurnal umum).
-    Route::get('/akuntansi/jurnal', [Jurnal_Controller::class, 'index'])->name('akuntansi.jurnal.index');
-    Route::post('/akuntansi/jurnal', [Jurnal_Controller::class, 'store'])->name('akuntansi.jurnal.store');
-
-    // Anjungan mandiri (kios antrean).
-    Route::get('/anjungan', [Aksi_Controller::class, 'index'])->name('anjungan.index');
-    Route::post('/anjungan', [Aksi_Controller::class, 'store'])->name('anjungan.store');
-    Route::post('/anjungan/{aksi}/panggil', [Aksi_Controller::class, 'panggil'])->name('anjungan.panggil');
-    Route::post('/anjungan/{aksi}/batal', [Aksi_Controller::class, 'batal'])->name('anjungan.batal');
-    Route::post('/anjungan/{aksi}/selesai', [Aksi_Controller::class, 'selesai'])->name('anjungan.selesai');
-    Route::post('/anjungan/setting', [Aksi_Controller::class, 'settingsUpdate'])->name('anjungan.setting');
-
-    // Aset & gizi.
-    Route::get('/aset', [Aset_Controller::class, 'index'])->name('aset.index');
-    Route::post('/aset', [Aset_Controller::class, 'store'])->name('aset.store');
-    Route::post('/aset/{aset}/pindah', [Aset_Controller::class, 'pindah'])->name('aset.pindah');
-
-    Route::get('/gizi', [Pesan_Controller::class, 'index'])->name('gizi.index');
-    Route::post('/gizi', [Pesan_Controller::class, 'store'])->name('gizi.store');
-
     // Dokter
     Route::get('/dokter', [Dokter_Controller::class, 'index'])->name('dokter.index');
     Route::post('/dokter', [Dokter_Controller::class, 'store'])->name('dokter.store');
@@ -176,6 +156,30 @@ Route::middleware(['auth'])->prefix('sdm')->as('sdm.')->group(function () {
     Route::get('/staff/kabupaten/{provinceId}', [Staff_Controller::class, 'getKabupaten'])->name('staff.kabupaten');
     Route::get('/staff/kecamatan/{cityId}', [Staff_Controller::class, 'getKecamatan'])->name('staff.kecamatan');
     Route::get('/staff/desa/{districtId}', [Staff_Controller::class, 'getDesa'])->name('staff.desa');
+});
+
+// Modul internal lepas (akuntansi, anjungan, aset, gizi) — URL top-level
+// sesuai tautan sidebar & halaman (bukan di bawah prefix /sdm).
+Route::middleware(['auth'])->group(function () {
+    // Akuntansi sederhana (COA + jurnal umum).
+    Route::get('/akuntansi/jurnal', [Jurnal_Controller::class, 'index'])->name('akuntansi.jurnal.index');
+    Route::post('/akuntansi/jurnal', [Jurnal_Controller::class, 'store'])->name('akuntansi.jurnal.store');
+
+    // Anjungan mandiri (kios antrean).
+    Route::get('/anjungan', [Aksi_Controller::class, 'index'])->name('anjungan.index');
+    Route::post('/anjungan', [Aksi_Controller::class, 'store'])->name('anjungan.store');
+    Route::post('/anjungan/{aksi}/panggil', [Aksi_Controller::class, 'panggil'])->name('anjungan.panggil');
+    Route::post('/anjungan/{aksi}/batal', [Aksi_Controller::class, 'batal'])->name('anjungan.batal');
+    Route::post('/anjungan/{aksi}/selesai', [Aksi_Controller::class, 'selesai'])->name('anjungan.selesai');
+    Route::post('/anjungan/setting', [Aksi_Controller::class, 'settingsUpdate'])->name('anjungan.setting');
+
+    // Aset & gizi.
+    Route::get('/aset', [Aset_Controller::class, 'index'])->name('aset.index');
+    Route::post('/aset', [Aset_Controller::class, 'store'])->name('aset.store');
+    Route::post('/aset/{aset}/pindah', [Aset_Controller::class, 'pindah'])->name('aset.pindah');
+
+    Route::get('/gizi', [Pesan_Controller::class, 'index'])->name('gizi.index');
+    Route::post('/gizi', [Pesan_Controller::class, 'store'])->name('gizi.store');
 });
 
 // Datamaster

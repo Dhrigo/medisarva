@@ -60,7 +60,7 @@ export default function DataBarangKeluarIndex({ title, dataBarangKeluar, paginat
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Gudang', href: '/gudang' },
+        { title: 'Gudang' },
         { title: 'Data Barang Keluar', href: '/gudang/data-barang-keluar' },
     ];
 

@@ -53,7 +53,7 @@ export default function LaporanTopICD10() {
     const total = paginatedData?.total || 0;
 
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Laporan', href: '/laporan' },
+        { title: 'Laporan' },
         { title: 'Top 10 ICD-10', href: '/laporan/top-icd10' },
     ];
 

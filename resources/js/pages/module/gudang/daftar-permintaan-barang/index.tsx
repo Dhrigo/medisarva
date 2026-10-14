@@ -143,7 +143,7 @@ export default function DaftarPermintaanBarangIndex({ title, permintaan, dabar, 
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Gudang', href: '/gudang' },
+        { title: 'Gudang' },
         { title: 'Daftar Permintaan Barang', href: '/gudang/daftar-permintaan-barang' },
     ];
 

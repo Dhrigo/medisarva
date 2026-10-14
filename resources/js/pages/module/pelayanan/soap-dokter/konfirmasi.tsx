@@ -33,8 +33,8 @@ interface PageProps {
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Pelayanan', href: '/pelayanan/so-dokter' },
-    { title: 'SOAP Dokter', href: '/pelayanan/so-dokter' },
+    { title: 'Pelayanan', href: '/pelayanan/soap-dokter' },
+    { title: 'SOAP Dokter', href: '/pelayanan/soap-dokter' },
     { title: 'Konfirmasi', href: '' },
 ];
 

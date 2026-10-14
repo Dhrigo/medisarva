@@ -27,7 +27,7 @@ export default function StokTerbukaBhpIndex({ stok_terbuka, obat }: Props) {
     const breadcrumbs = [
         { title: 'Dashboard', href: '/dashboard' },
         { title: 'Apotek', href: '/apotek' },
-        { title: 'Stok Terbuka (BHP)', href: '/apotek/stok-terbuka-bhp' },
+        { title: 'Stok Terbuka (BHP)', href: '/apotek/stok-bhp' },
     ];
 
     // Handler untuk isi ulang stok terbuka

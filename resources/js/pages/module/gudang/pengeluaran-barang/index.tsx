@@ -101,7 +101,7 @@ export default function PengeluaranBarangIndex() {
     }, []);
 
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Gudang', href: '/gudang' },
+        { title: 'Gudang' },
         { title: 'Pengeluaran Barang', href: '/gudang/pengeluaran-barang' },
     ];
 

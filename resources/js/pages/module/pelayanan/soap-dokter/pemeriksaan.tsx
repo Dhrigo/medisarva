@@ -271,8 +271,8 @@ interface PageProps {
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Pelayanan', href: '/pelayanan/so-dokter' },
-    { title: 'SOAP Dokter', href: '/pelayanan/so-dokter' },
+    { title: 'Pelayanan', href: '/pelayanan/soap-dokter' },
+    { title: 'SOAP Dokter', href: '/pelayanan/soap-dokter' },
     { title: 'Pemeriksaan', href: '' },
 ];
 
@@ -2281,7 +2281,7 @@ export default function PemeriksaanSoapDokter() {
     };
 
     const handleBack = () => {
-        router.visit('/pelayanan/so-dokter');
+        router.visit('/pelayanan/soap-dokter');
     };
 
     // State to track selected tooth and its condition
