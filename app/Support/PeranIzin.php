@@ -43,6 +43,17 @@ final class PeranIzin
         'obstetri' => ['view', 'pemeriksaan', 'kelahiran', 'persalinan', 'nifas'],
         'kipi' => ['view', 'create', 'verifikasi'],
         'audit_keselamatan' => ['view', 'create'],
+        'sep' => ['view', 'terbit', 'update', 'hapus'],
+        'visite' => ['view', 'catat'],
+        'depo' => ['view', 'kelola', 'distribusi'],
+        'layanan_khusus' => ['view', 'kelola'],
+        'cssd' => ['view', 'kelola'],
+        'bank_darah' => ['view', 'kelola'],
+        'jenazah' => ['view', 'kelola'],
+        'ambulance' => ['view', 'kelola'],
+        'laundry' => ['view', 'kelola'],
+        'sirs' => ['view', 'susun', 'kirim'],
+        'billing' => ['view', 'gabung', 'kunci'],
         'asuhan_keperawatan' => ['view', 'create', 'update', 'implementasi', 'verifikasi', 'indikator'],
         'settings' => ['view', 'update', 'fasilitas', 'modul', 'role', 'permission', 'audit_log'],
     ];
@@ -64,6 +75,7 @@ final class PeranIzin
             'kasir' => ['view', 'deposit'],
             'tagihan' => ['view'],
             'laporan' => ['view', 'pelayanan'],
+            'sep' => ['view', 'terbit'],
         ],
 
         'Dokter' => [
@@ -82,6 +94,8 @@ final class PeranIzin
             'audit_keselamatan' => ['view', 'create'],
             'berkas_klaim' => ['view', 'dokumen_create'],
             'inacbg' => ['view', 'grouping'],
+            'sep' => ['view'],
+            'visite' => ['*'],
         ],
 
         'Bidan' => [
@@ -95,6 +109,7 @@ final class PeranIzin
             'obstetri' => ['*'],
             'rawat_inap' => ['view'],
             'kipi' => ['view', 'create'],
+            'visite' => ['view'],
         ],
 
         'Perawat' => [
@@ -105,6 +120,9 @@ final class PeranIzin
             'asuhan_keperawatan' => ['*'],
             'kipi' => ['view'],
             'audit_keselamatan' => ['view', 'create'],
+            'visite' => ['view'],
+            'layanan_khusus' => ['view'],
+            'jenazah' => ['view', 'kelola'],
         ],
 
         'Apoteker' => [
@@ -112,6 +130,7 @@ final class PeranIzin
             'pelayanan' => ['view', 'resep'],
             'apotek' => ['*'],
             'gudang' => ['view', 'barang', 'stok_minimum', 'permintaan'],
+            'depo' => ['*'],
         ],
 
         'Lab' => [
@@ -120,6 +139,7 @@ final class PeranIzin
             'lab' => ['*'],
             'lis' => ['*'],
             'berkas_klaim' => ['view', 'dokumen_create'],
+            'bank_darah' => ['*'],
         ],
 
         'Radiografer' => [
@@ -135,6 +155,8 @@ final class PeranIzin
             'tagihan' => ['view', 'create', 'update', 'batal', 'gabung', 'split', 'subsidi'],
             'pendaftaran' => ['view'],
             'laporan' => ['view', 'kas_harian'],
+            'sep' => ['view', 'terbit', 'update'],
+            'billing' => ['*'],
         ],
 
         'Keuangan' => [
@@ -144,6 +166,8 @@ final class PeranIzin
             'inacbg' => ['view', 'grouping', 'hasil_grouping', 'katalog'],
             'bridging_bpjs' => ['peserta_view', 'sep', 'monitoring'],
             'laporan' => ['view', 'pendapatan', 'kas_harian'],
+            'billing' => ['view'],
+            'sirs' => ['*'],
         ],
 
         'Gudang' => [
@@ -151,6 +175,10 @@ final class PeranIzin
             'inventory' => ['*'],
             'master_data' => ['view', 'barang'],
             'laporan' => ['view', 'stok'],
+            'depo' => ['view'],
+            'cssd' => ['view', 'kelola'],
+            'laundry' => ['view', 'kelola'],
+            'ambulance' => ['view', 'kelola'],
         ],
 
         'Gudang_utama' => [
@@ -183,6 +211,8 @@ final class PeranIzin
             'inacbg' => ['view', 'hasil_grouping'],
             'bridging_bpjs' => ['peserta_view'],
             'rawat_inap' => ['view'],
+            'sirs' => ['view'],
+            'billing' => ['view'],
         ],
 
         'Bedah' => [

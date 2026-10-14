@@ -1,10 +1,14 @@
 <?php
 
 use App\Http\Controllers\Bedah\Operasi_Controller;
+use App\Http\Controllers\Billing\Billing_Controller;
+use App\Http\Controllers\Bpjs\Sep_Controller;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Demo\Webhook_Reset_Controller;
+use App\Http\Controllers\Depo\Depo_Controller;
 use App\Http\Controllers\Gudang\GudangBarang_Controller;
 use App\Http\Controllers\Gudang\Opname_Controller;
+use App\Http\Controllers\Laporan\Bor_Controller;
 use App\Http\Controllers\Master\Frekuensi_Controller;
 use App\Http\Controllers\Master\GroupLab_Controller;
 use App\Http\Controllers\Master\Metadata_Controller;
@@ -97,6 +101,12 @@ use App\Http\Controllers\Module\SDM\Dokter_Controller;
 use App\Http\Controllers\Module\SDM\Perawat_Controller;
 use App\Http\Controllers\Module\SDM\Staff_Controller;
 use App\Http\Controllers\Obstetri\Persalinan_Controller;
+use App\Http\Controllers\Operasional\Ambulance_Controller;
+use App\Http\Controllers\Operasional\BankDarah_Controller;
+use App\Http\Controllers\Operasional\Cssd_Controller;
+use App\Http\Controllers\Operasional\Jenazah_Controller;
+use App\Http\Controllers\Operasional\Laundry_Controller;
+use App\Http\Controllers\Operasional\LayananKhusus_Controller;
 use App\Http\Controllers\Pelayanan\Cppt_Controller;
 use App\Http\Controllers\Pelayanan\Penilaian_Controller;
 use App\Http\Controllers\Pelayanan\Surat_Controller;
@@ -105,11 +115,15 @@ use App\Http\Controllers\Pembayaran\Dana_Controller;
 use App\Http\Controllers\Pembayaran\Grouping_Controller;
 use App\Http\Controllers\Pembayaran\PemantauSatuSehat_Controller;
 use App\Http\Controllers\Pembayaran\Tagihan_Controller;
+use App\Http\Controllers\RawatInap\Mutasi_Controller;
 use App\Http\Controllers\RawatInap\Rekonsiliasi_Controller;
+use App\Http\Controllers\RawatInap\TarifKamar_Controller;
 use App\Http\Controllers\RawatInap\TempatTidur_Controller;
 use App\Http\Controllers\Sdm\Lisensi_Controller;
+use App\Http\Controllers\Sirs\Sirs_Controller;
 use App\Http\Controllers\TestPdfController;
 use App\Http\Controllers\Triase\Triase_Controller;
+use App\Http\Controllers\Visite\Visite_Controller;
 use Illuminate\Support\Facades\Route;
 
 // SDM
@@ -561,6 +575,21 @@ Route::middleware(['auth', 'verified', 'modul:rawat_inap'])->prefix('rawat-inap'
     // Rekonsiliasi obat tiga titik (N-30.10).
     Route::get('/rekonsiliasi', [Rekonsiliasi_Controller::class, 'index'])->name('rekonsiliasi.index');
     Route::post('/rekonsiliasi', [Rekonsiliasi_Controller::class, 'store'])->name('rekonsiliasi.store');
+
+    // Mutasi antar ruang + tarif kamar per kelas (rumah sakit).
+    Route::get('/mutasi', [Mutasi_Controller::class, 'index'])->name('mutasi.index');
+    Route::post('/mutasi', [Mutasi_Controller::class, 'store'])->name('mutasi.store');
+    Route::get('/tarif-kamar', [TarifKamar_Controller::class, 'index'])->name('tarif-kamar.index');
+    Route::post('/tarif-kamar', [TarifKamar_Controller::class, 'store'])->name('tarif-kamar.store');
+    Route::put('/tarif-kamar/{id}', [TarifKamar_Controller::class, 'update'])->name('tarif-kamar.update');
+    Route::delete('/tarif-kamar/{id}', [TarifKamar_Controller::class, 'destroy'])->name('tarif-kamar.destroy');
+});
+
+// Rumah Sakit: billing ranap terintegrasi (akomodasi + visite + tindakan + obat).
+Route::middleware(['auth', 'verified', 'modul:billing'])->prefix('billing')->as('billing.')->group(function () {
+    Route::get('/', [Billing_Controller::class, 'index'])->name('index');
+    Route::post('/', [Billing_Controller::class, 'store'])->name('store');
+    Route::post('/{billing}/kunci', [Billing_Controller::class, 'kunci'])->name('kunci');
 });
 
 // Bedah: operasi dengan state machine dan durasi dihitung server.
@@ -579,6 +608,81 @@ Route::middleware(['auth', 'verified', 'modul:obstetri'])->prefix('obstetri')->a
     Route::get('/persalinan', [Persalinan_Controller::class, 'index'])->name('persalinan.index');
     Route::post('/persalinan', [Persalinan_Controller::class, 'store'])->name('persalinan.store');
     Route::post('/persalinan/{persalinan}/kelahiran', [Persalinan_Controller::class, 'catatKelahiran'])->name('persalinan.kelahiran');
+});
+
+// Rumah Sakit: SEP BPJS (manajemen lokal + antrean bridging).
+Route::middleware(['auth', 'verified', 'modul:sep'])->prefix('sep')->as('sep.')->group(function () {
+    Route::get('/', [Sep_Controller::class, 'index'])->name('index');
+    Route::post('/', [Sep_Controller::class, 'store'])->name('store');
+    Route::put('/{sep}', [Sep_Controller::class, 'update'])->name('update');
+    Route::delete('/{sep}', [Sep_Controller::class, 'destroy'])->name('destroy');
+});
+
+// Rumah Sakit: visite DPJP.
+Route::middleware(['auth', 'verified', 'modul:visite'])->prefix('visite')->as('visite.')->group(function () {
+    Route::get('/', [Visite_Controller::class, 'index'])->name('index');
+    Route::post('/', [Visite_Controller::class, 'store'])->name('store');
+    Route::post('/{visite}/selesai', [Visite_Controller::class, 'selesai'])->name('selesai');
+    Route::post('/{visite}/batal', [Visite_Controller::class, 'batal'])->name('batal');
+});
+
+// Rumah Sakit: depo farmasi rawat inap.
+Route::middleware(['auth', 'verified', 'modul:depo_farmasi'])->prefix('depo')->as('depo.')->group(function () {
+    Route::get('/', [Depo_Controller::class, 'index'])->name('index');
+    Route::post('/', [Depo_Controller::class, 'store'])->name('store');
+    Route::post('/{depo}/stok', [Depo_Controller::class, 'tambahStok'])->name('stok');
+    Route::post('/{depo}/distribusi', [Depo_Controller::class, 'distribusi'])->name('distribusi');
+});
+
+// Rumah Sakit: layanan penunjang (ICU/HD, CSSD, bank darah, jenazah, ambulance, laundry).
+Route::middleware(['auth', 'verified', 'modul:layanan_khusus'])->prefix('layanan-khusus')->as('layanan-khusus.')->group(function () {
+    Route::get('/', [LayananKhusus_Controller::class, 'index'])->name('index');
+    Route::post('/', [LayananKhusus_Controller::class, 'store'])->name('store');
+    Route::put('/{id}', [LayananKhusus_Controller::class, 'update'])->name('update');
+    Route::delete('/{id}', [LayananKhusus_Controller::class, 'destroy'])->name('destroy');
+});
+
+Route::middleware(['auth', 'verified', 'modul:cssd'])->prefix('cssd')->as('cssd.')->group(function () {
+    Route::get('/', [Cssd_Controller::class, 'index'])->name('index');
+    Route::post('/', [Cssd_Controller::class, 'store'])->name('store');
+    Route::put('/{id}', [Cssd_Controller::class, 'update'])->name('update');
+    Route::delete('/{id}', [Cssd_Controller::class, 'destroy'])->name('destroy');
+});
+
+Route::middleware(['auth', 'verified', 'modul:bank_darah'])->prefix('bank-darah')->as('bank-darah.')->group(function () {
+    Route::get('/', [BankDarah_Controller::class, 'index'])->name('index');
+    Route::post('/', [BankDarah_Controller::class, 'store'])->name('store');
+    Route::put('/{id}', [BankDarah_Controller::class, 'update'])->name('update');
+    Route::delete('/{id}', [BankDarah_Controller::class, 'destroy'])->name('destroy');
+});
+
+Route::middleware(['auth', 'verified', 'modul:jenazah'])->prefix('jenazah')->as('jenazah.')->group(function () {
+    Route::get('/', [Jenazah_Controller::class, 'index'])->name('index');
+    Route::post('/', [Jenazah_Controller::class, 'store'])->name('store');
+    Route::put('/{id}', [Jenazah_Controller::class, 'update'])->name('update');
+    Route::delete('/{id}', [Jenazah_Controller::class, 'destroy'])->name('destroy');
+    Route::post('/{id}/keluar', [Jenazah_Controller::class, 'keluarkan'])->name('keluar');
+});
+
+Route::middleware(['auth', 'verified', 'modul:ambulance'])->prefix('ambulance')->as('ambulance.')->group(function () {
+    Route::get('/', [Ambulance_Controller::class, 'index'])->name('index');
+    Route::post('/', [Ambulance_Controller::class, 'store'])->name('store');
+    Route::put('/{id}', [Ambulance_Controller::class, 'update'])->name('update');
+    Route::delete('/{id}', [Ambulance_Controller::class, 'destroy'])->name('destroy');
+});
+
+Route::middleware(['auth', 'verified', 'modul:laundry'])->prefix('laundry')->as('laundry.')->group(function () {
+    Route::get('/', [Laundry_Controller::class, 'index'])->name('index');
+    Route::post('/', [Laundry_Controller::class, 'store'])->name('store');
+    Route::put('/{id}', [Laundry_Controller::class, 'update'])->name('update');
+    Route::delete('/{id}', [Laundry_Controller::class, 'destroy'])->name('destroy');
+});
+
+// Rumah Sakit: pelaporan SIRS + dashboard BOR.
+Route::middleware(['auth', 'verified', 'modul:sirs'])->prefix('sirs')->as('sirs.')->group(function () {
+    Route::get('/', [Sirs_Controller::class, 'index'])->name('index');
+    Route::post('/', [Sirs_Controller::class, 'susun'])->name('store');
+    Route::post('/{laporan}/kirim', [Sirs_Controller::class, 'kirim'])->name('kirim');
 });
 
 Route::middleware(['auth', 'verified', 'modul:gudang'])->prefix('gudang')->as('gudang.')->group(function () {
@@ -710,6 +814,7 @@ Route::middleware(['auth', 'verified'])->prefix('kasir')->as('kasir.')->group(fu
 });
 
 Route::middleware(['auth', 'verified'])->prefix('laporan')->as('laporan.')->group(function () {
+    Route::get('/bor', [Bor_Controller::class, 'index'])->name('bor.index');
     Route::get('/antrian', [Laporan_Controller::class, 'pendataan_antrian'])->name('antrian');
     // removed print_antrian
     Route::post('/antrian/export', [Laporan_Controller::class, 'export_antrian'])->name('antrian.export');

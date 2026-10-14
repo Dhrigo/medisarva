@@ -36,6 +36,17 @@ enum ModulKlinik: string
     case ASUHAN_KEPERAWATAN = 'asuhan_keperawatan';
     case PERSETUJUAN_TINDAKAN = 'persetujuan_tindakan';
     case BRIDGING_INTERNAL = 'bridging_internal';
+    case SEP = 'sep';
+    case VISITE = 'visite';
+    case DEPO_FARMASI = 'depo_farmasi';
+    case LAYANAN_KHUSUS = 'layanan_khusus';
+    case CSSD = 'cssd';
+    case BANK_DARAH = 'bank_darah';
+    case JENAZAH = 'jenazah';
+    case AMBULANCE = 'ambulance';
+    case LAUNDRY = 'laundry';
+    case SIRS = 'sirs';
+    case BILLING = 'billing';
 
     /**
      * Modul rawat inap hanya boleh aktif di rumah sakit.
@@ -49,6 +60,15 @@ enum ModulKlinik: string
             self::OBSTETRI,
             self::INA_CBG,
             self::BERKAS_KLAIM,
+            self::SEP,
+            self::VISITE,
+            self::DEPO_FARMASI,
+            self::LAYANAN_KHUSUS,
+            self::CSSD,
+            self::BANK_DARAH,
+            self::JENAZAH,
+            self::SIRS,
+            self::BILLING,
         ], true);
     }
 
@@ -107,6 +127,17 @@ enum ModulKlinik: string
             self::ASUHAN_KEPERAWATAN => 'Asuhan Keperawatan',
             self::PERSETUJUAN_TINDAKAN => 'Persetujuan Tindakan',
             self::BRIDGING_INTERNAL => 'Bridging Antar Instalasi',
+            self::SEP => 'SEP BPJS',
+            self::VISITE => 'Visite Dokter',
+            self::DEPO_FARMASI => 'Depo Farmasi',
+            self::LAYANAN_KHUSUS => 'Layanan Khusus (ICU/HD)',
+            self::CSSD => 'CSSD',
+            self::BANK_DARAH => 'Bank Darah',
+            self::JENAZAH => 'Kamar Jenazah',
+            self::AMBULANCE => 'Ambulance',
+            self::LAUNDRY => 'Laundry',
+            self::SIRS => 'Pelaporan SIRS',
+            self::BILLING => 'Billing Rawat Inap',
         };
     }
 
@@ -148,6 +179,10 @@ enum ModulKlinik: string
                 self::INTEGRASI_LIS, self::RAWAT_INAP, self::BEDAH,
                 self::ANASTESI, self::OBSTETRI, self::KIPI,
                 self::ASUHAN_KEPERAWATAN, self::PERSETUJUAN_TINDAKAN,
+                self::SEP, self::VISITE, self::DEPO_FARMASI,
+                self::LAYANAN_KHUSUS, self::CSSD, self::BANK_DARAH,
+                self::JENAZAH, self::AMBULANCE, self::LAUNDRY,
+                self::SIRS, self::BILLING,
             ],
             default => [self::STOK_APOTEK],
         };
