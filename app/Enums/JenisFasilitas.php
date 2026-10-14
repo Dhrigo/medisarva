@@ -22,6 +22,12 @@ enum JenisFasilitas: string
     /** Rumah Sakit — termasuk rawat inap, bedah, obstetri, dan INA-CBG. */
     case RUMAH_SAKIT = 'rumah_sakit';
 
+    /** Puskesmas — kuratif dasar plus program KIA, KB, imunisasi, gizi, kesling, surveilans. */
+    case PUSKESMAS = 'puskesmas';
+
+    /** Praktik Mandiri — kunjungan ringan satu dokter/bidan tanpa program wilayah. */
+    case MANDIRI = 'mandiri';
+
     /**
      * @return array<string, string>
      */
@@ -31,6 +37,8 @@ enum JenisFasilitas: string
             self::PRATAM => 'Klinik Pratam',
             self::UTAMA => 'Klinik Utama',
             self::RUMAH_SAKIT => 'Rumah Sakit',
+            self::PUSKESMAS => 'Puskesmas',
+            self::MANDIRI => 'Praktik Mandiri',
         };
     }
 

@@ -47,6 +47,19 @@ enum ModulKlinik: string
     case LAUNDRY = 'laundry';
     case SIRS = 'sirs';
     case BILLING = 'billing';
+    case KIA = 'kia';
+    case KB = 'kb';
+    case IMUNISASI = 'imunisasi';
+    case GIZI = 'gizi';
+    case KESLING = 'kesling';
+    case SURVEILANS = 'surveilans';
+    case SPM = 'spm';
+    case PIS_PK = 'pis_pk';
+    case RADIOTERAPI = 'radioterapi';
+    case RESIDENSI = 'residensi';
+    case FORENSIK = 'forensik';
+    case TRANSPLANTASI = 'transplantasi';
+    case PENELITIAN = 'penelitian';
 
     /**
      * Modul rawat inap hanya boleh aktif di rumah sakit.
@@ -69,6 +82,11 @@ enum ModulKlinik: string
             self::JENAZAH,
             self::SIRS,
             self::BILLING,
+            self::RADIOTERAPI,
+            self::RESIDENSI,
+            self::FORENSIK,
+            self::TRANSPLANTASI,
+            self::PENELITIAN,
         ], true);
     }
 
@@ -138,6 +156,19 @@ enum ModulKlinik: string
             self::LAUNDRY => 'Laundry',
             self::SIRS => 'Pelaporan SIRS',
             self::BILLING => 'Billing Rawat Inap',
+            self::KIA => 'Kesehatan Ibu dan Anak',
+            self::KB => 'Keluarga Berencana',
+            self::IMUNISASI => 'Imunisasi',
+            self::GIZI => 'Gizi Masyarakat',
+            self::KESLING => 'Kesehatan Lingkungan',
+            self::SURVEILANS => 'Surveilans Penyakit',
+            self::SPM => 'Standar Pelayanan Minimal',
+            self::PIS_PK => 'PIS-PK Keluarga Sehat',
+            self::RADIOTERAPI => 'Radioterapi & Nuklir',
+            self::RESIDENSI => 'Pendidikan Residen',
+            self::FORENSIK => 'Forensik & Visum',
+            self::TRANSPLANTASI => 'Transplantasi',
+            self::PENELITIAN => 'Penelitian Klinis',
         };
     }
 
@@ -173,6 +204,12 @@ enum ModulKlinik: string
         return match ($jenis) {
             JenisFasilitas::PRATAM->value => [self::STOK_APOTEK],
             JenisFasilitas::UTAMA->value => [self::STOK_APOTEK, self::BRIDGING_BPJS],
+            JenisFasilitas::PUSKESMAS->value => [
+                self::STOK_APOTEK, self::BRIDGING_BPJS,
+                self::KIA, self::KB, self::IMUNISASI, self::GIZI,
+                self::KESLING, self::SURVEILANS, self::SPM, self::PIS_PK,
+            ],
+            JenisFasilitas::MANDIRI->value => [],
             JenisFasilitas::RUMAH_SAKIT->value => [
                 self::STOK_APOTEK, self::GUDANG, self::INVENTARIS,
                 self::BRIDGING_BPJS, self::INA_CBG, self::BERKAS_KLAIM,
@@ -183,6 +220,10 @@ enum ModulKlinik: string
                 self::LAYANAN_KHUSUS, self::CSSD, self::BANK_DARAH,
                 self::JENAZAH, self::AMBULANCE, self::LAUNDRY,
                 self::SIRS, self::BILLING,
+                self::KIA, self::KB, self::IMUNISASI, self::GIZI,
+                self::KESLING, self::SURVEILANS, self::SPM, self::PIS_PK,
+                self::RADIOTERAPI, self::RESIDENSI, self::FORENSIK,
+                self::TRANSPLANTASI, self::PENELITIAN,
             ],
             default => [self::STOK_APOTEK],
         };

@@ -54,6 +54,19 @@ final class PeranIzin
         'laundry' => ['view', 'kelola'],
         'sirs' => ['view', 'susun', 'kirim'],
         'billing' => ['view', 'gabung', 'kunci'],
+        'kia' => ['view', 'create', 'update'],
+        'kb' => ['view', 'create', 'update'],
+        'imunisasi' => ['view', 'create', 'jadwal'],
+        'gizi' => ['view', 'create', 'timbang'],
+        'kesling' => ['view', 'create'],
+        'surveilans' => ['view', 'create', 'alert'],
+        'spm' => ['view', 'susun'],
+        'pis_pk' => ['view', 'create', 'hitung'],
+        'radioterapi' => ['view', 'create', 'jadwal'],
+        'residensi' => ['view', 'create', 'verifikasi'],
+        'forensik' => ['view', 'create'],
+        'transplantasi' => ['view', 'create'],
+        'penelitian' => ['view', 'create'],
         'asuhan_keperawatan' => ['view', 'create', 'update', 'implementasi', 'verifikasi', 'indikator'],
         'settings' => ['view', 'update', 'fasilitas', 'modul', 'role', 'permission', 'audit_log'],
     ];
@@ -96,6 +109,15 @@ final class PeranIzin
             'inacbg' => ['view', 'grouping'],
             'sep' => ['view'],
             'visite' => ['*'],
+            'kia' => ['view'],
+            'kb' => ['view'],
+            'imunisasi' => ['view'],
+            'gizi' => ['view'],
+            'radioterapi' => ['*'],
+            'residensi' => ['*'],
+            'forensik' => ['*'],
+            'transplantasi' => ['view', 'create'],
+            'penelitian' => ['*'],
         ],
 
         'Bidan' => [
@@ -110,6 +132,10 @@ final class PeranIzin
             'rawat_inap' => ['view'],
             'kipi' => ['view', 'create'],
             'visite' => ['view'],
+            'kia' => ['*'],
+            'kb' => ['*'],
+            'imunisasi' => ['*'],
+            'gizi' => ['view'],
         ],
 
         'Perawat' => [
@@ -123,6 +149,11 @@ final class PeranIzin
             'visite' => ['view'],
             'layanan_khusus' => ['view'],
             'jenazah' => ['view', 'kelola'],
+            'kia' => ['view'],
+            'imunisasi' => ['view', 'create'],
+            'gizi' => ['view', 'create', 'timbang'],
+            'surveilans' => ['view', 'create'],
+            'pis_pk' => ['view', 'create'],
         ],
 
         'Apoteker' => [
@@ -213,6 +244,10 @@ final class PeranIzin
             'rawat_inap' => ['view'],
             'sirs' => ['view'],
             'billing' => ['view'],
+            'surveilans' => ['view', 'alert'],
+            'spm' => ['*'],
+            'pis_pk' => ['view', 'hitung'],
+            'penelitian' => ['view'],
         ],
 
         'Bedah' => [

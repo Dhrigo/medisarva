@@ -6,14 +6,18 @@ use App\Http\Controllers\Bpjs\Sep_Controller;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Demo\Webhook_Reset_Controller;
 use App\Http\Controllers\Depo\Depo_Controller;
+use App\Http\Controllers\Forensik\Visum_Controller;
 use App\Http\Controllers\Gudang\GudangBarang_Controller;
 use App\Http\Controllers\Gudang\Opname_Controller;
+use App\Http\Controllers\Hd\Hd_Controller;
+use App\Http\Controllers\Icu\Icu_Controller;
 use App\Http\Controllers\Laporan\Bor_Controller;
 use App\Http\Controllers\Master\Frekuensi_Controller;
 use App\Http\Controllers\Master\GroupLab_Controller;
 use App\Http\Controllers\Master\Metadata_Controller;
 use App\Http\Controllers\Master\Paket_Controller;
 use App\Http\Controllers\Master\Penjamin_Master_Controller;
+use App\Http\Controllers\Master\Subspesialis_Controller as SubspesialisMapping_Controller;
 use App\Http\Controllers\Master\Tarif_Controller;
 use App\Http\Controllers\Module\Akuntansi\Jurnal_Controller;
 use App\Http\Controllers\Module\Anjungan\Aksi_Controller;
@@ -46,9 +50,9 @@ use App\Http\Controllers\Module\Master\Data\Gudang\Satuan_Barang_Controller;
 use App\Http\Controllers\Module\Master\Data\Gudang\Setting_Harga_Jual_Controller;
 use App\Http\Controllers\Module\Master\Data\Gudang\Setting_Harga_Jual_Utama_Controller;
 use App\Http\Controllers\Module\Master\Data\Gudang\Supplier_Controller;
-use App\Http\Controllers\Module\Master\Data\Manajemen\Posker_Controller;
 // use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Inventaris_Controller;
 // use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Obat_Controller;
+use App\Http\Controllers\Module\Master\Data\Manajemen\Posker_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Alergi_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Htt_Pemeriksaan_Controller;
 use App\Http\Controllers\Module\Master\Data\Medis\Htt_Subpemeriksaan_Controller;
@@ -115,13 +119,25 @@ use App\Http\Controllers\Pembayaran\Dana_Controller;
 use App\Http\Controllers\Pembayaran\Grouping_Controller;
 use App\Http\Controllers\Pembayaran\PemantauSatuSehat_Controller;
 use App\Http\Controllers\Pembayaran\Tagihan_Controller;
+use App\Http\Controllers\Penelitian\Penelitian_Controller;
+use App\Http\Controllers\Prog\Gizi_Controller;
+use App\Http\Controllers\Prog\Imunisasi_Controller;
+use App\Http\Controllers\Prog\Kb_Controller;
+use App\Http\Controllers\Prog\Kesling_Controller;
+use App\Http\Controllers\Prog\Kia_Controller;
+use App\Http\Controllers\Prog\PisPk_Controller;
+use App\Http\Controllers\Prog\Spm_Controller;
+use App\Http\Controllers\Prog\Surveilans_Controller;
+use App\Http\Controllers\Radio\Radioterapi_Controller;
 use App\Http\Controllers\RawatInap\Mutasi_Controller;
 use App\Http\Controllers\RawatInap\Rekonsiliasi_Controller;
 use App\Http\Controllers\RawatInap\TarifKamar_Controller;
 use App\Http\Controllers\RawatInap\TempatTidur_Controller;
+use App\Http\Controllers\Residensi\Residensi_Controller;
 use App\Http\Controllers\Sdm\Lisensi_Controller;
 use App\Http\Controllers\Sirs\Sirs_Controller;
 use App\Http\Controllers\TestPdfController;
+use App\Http\Controllers\Transplantasi\Transplantasi_Controller;
 use App\Http\Controllers\Triase\Triase_Controller;
 use App\Http\Controllers\Visite\Visite_Controller;
 use Illuminate\Support\Facades\Route;
@@ -355,6 +371,11 @@ Route::middleware(['auth'])->prefix('datamaster')->as('datamaster.')->group(func
         Route::put('/subspesialis/{subspesialis}', [Subspesialis_Controller::class, 'update'])->name('subspesialis.update');
         Route::delete('/subspesialis/{subspesialis}', [Subspesialis_Controller::class, 'destroy'])->name('subspesialis.destroy');
         Route::post('/subspesialis/sync/{kode}', [Subspesialis_Controller::class, 'sync'])->name('subspesialis.sync');
+
+        // ---- Pemetaan dokter ke subspesialis ----
+        Route::get('/subspesialis-mapping', [SubspesialisMapping_Controller::class, 'index'])->name('subspesialis-mapping.index');
+        Route::post('/subspesialis-mapping/pasang', [SubspesialisMapping_Controller::class, 'pasang'])->name('subspesialis-mapping.pasang');
+        Route::delete('/subspesialis-mapping/lepas', [SubspesialisMapping_Controller::class, 'lepas'])->name('subspesialis-mapping.lepas');
 
         Route::get('/tindakan', [Tindakan_Controller::class, 'index'])->name('tindakan.index');
         Route::post('/tindakan', [Tindakan_Controller::class, 'store'])->name('tindakan.store');
@@ -683,6 +704,106 @@ Route::middleware(['auth', 'verified', 'modul:sirs'])->prefix('sirs')->as('sirs.
     Route::get('/', [Sirs_Controller::class, 'index'])->name('index');
     Route::post('/', [Sirs_Controller::class, 'susun'])->name('store');
     Route::post('/{laporan}/kirim', [Sirs_Controller::class, 'kirim'])->name('kirim');
+});
+
+// Program puskesmas: KIA + KB.
+Route::middleware(['auth', 'verified', 'modul:kia'])->prefix('prog/kia')->as('prog.kia.')->group(function () {
+    Route::get('/', [Kia_Controller::class, 'index'])->name('index');
+    Route::post('/', [Kia_Controller::class, 'ibuStore'])->name('store');
+    Route::post('/{kia}/kunjungan', [Kia_Controller::class, 'kunjunganStore'])->name('kunjungan');
+});
+
+Route::middleware(['auth', 'verified', 'modul:kb'])->prefix('prog/kb')->as('prog.kb.')->group(function () {
+    Route::get('/', [Kb_Controller::class, 'index'])->name('index');
+    Route::post('/', [Kb_Controller::class, 'store'])->name('store');
+    Route::post('/{kb}/kontrol', [Kb_Controller::class, 'kontrol'])->name('kontrol');
+});
+
+// Program puskesmas: imunisasi IDAI.
+Route::middleware(['auth', 'verified', 'modul:imunisasi'])->prefix('prog/imunisasi')->as('prog.imunisasi.')->group(function () {
+    Route::get('/', [Imunisasi_Controller::class, 'index'])->name('index');
+    Route::post('/', [Imunisasi_Controller::class, 'store'])->name('store');
+    Route::post('/jadwal', [Imunisasi_Controller::class, 'jadwalStore'])->name('jadwal');
+});
+
+// Program puskesmas: gizi masyarakat + kesehatan lingkungan.
+Route::middleware(['auth', 'verified', 'modul:gizi'])->prefix('prog/gizi')->as('prog.gizi.')->group(function () {
+    Route::get('/', [Gizi_Controller::class, 'index'])->name('index');
+    Route::post('/', [Gizi_Controller::class, 'store'])->name('store');
+    Route::post('/acuan', [Gizi_Controller::class, 'acuanStore'])->name('acuan');
+});
+
+Route::middleware(['auth', 'verified', 'modul:kesling'])->prefix('prog/kesling')->as('prog.kesling.')->group(function () {
+    Route::get('/', [Kesling_Controller::class, 'index'])->name('index');
+    Route::post('/', [Kesling_Controller::class, 'store'])->name('store');
+});
+
+// Program puskesmas: surveilans + SPM + PIS-PK.
+Route::middleware(['auth', 'verified', 'modul:surveilans'])->prefix('prog/surveilans')->as('prog.surveilans.')->group(function () {
+    Route::get('/', [Surveilans_Controller::class, 'index'])->name('index');
+    Route::post('/', [Surveilans_Controller::class, 'laporStore'])->name('store');
+    Route::post('/penyakit', [Surveilans_Controller::class, 'penyakitStore'])->name('penyakit');
+    Route::post('/lapor', [Surveilans_Controller::class, 'laporStore'])->name('lapor');
+    Route::get('/alert', [Surveilans_Controller::class, 'alerts'])->name('alert');
+});
+
+Route::middleware(['auth', 'verified', 'modul:spm'])->prefix('prog/spm')->as('prog.spm.')->group(function () {
+    Route::get('/', [Spm_Controller::class, 'index'])->name('index');
+    Route::post('/', [Spm_Controller::class, 'susun'])->name('store');
+});
+
+Route::middleware(['auth', 'verified', 'modul:pis_pk'])->prefix('prog/pispk')->as('prog.pispk.')->group(function () {
+    Route::get('/', [PisPk_Controller::class, 'index'])->name('index');
+    Route::post('/', [PisPk_Controller::class, 'keluargaStore'])->name('store');
+    Route::post('/keluarga', [PisPk_Controller::class, 'keluargaStore'])->name('keluarga');
+    Route::post('/indikator', [PisPk_Controller::class, 'indikatorStore'])->name('indikator');
+    Route::post('/hitung', [PisPk_Controller::class, 'hitung'])->name('hitung');
+});
+
+// Rumah Sakit: penilaian ICU + jadwal hemodialisa.
+Route::middleware(['auth', 'verified', 'modul:layanan_khusus'])->prefix('icu')->as('icu.')->group(function () {
+    Route::get('/', [Icu_Controller::class, 'index'])->name('index');
+    Route::post('/', [Icu_Controller::class, 'store'])->name('store');
+});
+
+Route::middleware(['auth', 'verified', 'modul:layanan_khusus'])->prefix('hd')->as('hd.')->group(function () {
+    Route::get('/', [Hd_Controller::class, 'index'])->name('index');
+    Route::post('/', [Hd_Controller::class, 'store'])->name('store');
+    Route::post('/{hd}/selesai', [Hd_Controller::class, 'selesai'])->name('selesai');
+    Route::post('/{hd}/batal', [Hd_Controller::class, 'batal'])->name('batal');
+});
+
+// Rumah Sakit tipe B/A: radioterapi + forensik & visum.
+Route::middleware(['auth', 'verified', 'modul:radioterapi'])->prefix('radioterapi')->as('radioterapi.')->group(function () {
+    Route::get('/', [Radioterapi_Controller::class, 'index'])->name('index');
+    Route::post('/', [Radioterapi_Controller::class, 'store'])->name('store');
+    Route::post('/{id}/selesai', [Radioterapi_Controller::class, 'selesai'])->name('selesai');
+    Route::post('/{id}/batal', [Radioterapi_Controller::class, 'batal'])->name('batal');
+});
+
+Route::middleware(['auth', 'verified', 'modul:forensik'])->prefix('forensik')->as('forensik.')->group(function () {
+    Route::get('/', [Visum_Controller::class, 'index'])->name('index');
+    Route::post('/', [Visum_Controller::class, 'store'])->name('store');
+    Route::post('/{id}/final', [Visum_Controller::class, 'finalkan'])->name('final');
+});
+
+// Rumah Sakit tipe B/A: residensi + transplantasi + penelitian klinis.
+Route::middleware(['auth', 'verified', 'modul:residensi'])->prefix('residensi')->as('residensi.')->group(function () {
+    Route::get('/', [Residensi_Controller::class, 'index'])->name('index');
+    Route::post('/', [Residensi_Controller::class, 'store'])->name('store');
+    Route::post('/logbook/{id}/verifikasi', [Residensi_Controller::class, 'verifikasiLogbook'])->name('logbook');
+});
+
+Route::middleware(['auth', 'verified', 'modul:transplantasi'])->prefix('transplantasi')->as('transplantasi.')->group(function () {
+    Route::get('/', [Transplantasi_Controller::class, 'index'])->name('index');
+    Route::post('/', [Transplantasi_Controller::class, 'store'])->name('store');
+    Route::post('/cocokkan', [Transplantasi_Controller::class, 'cocokkan'])->name('cocokkan');
+});
+
+Route::middleware(['auth', 'verified', 'modul:penelitian'])->prefix('penelitian')->as('penelitian.')->group(function () {
+    Route::get('/', [Penelitian_Controller::class, 'index'])->name('index');
+    Route::post('/', [Penelitian_Controller::class, 'store'])->name('store');
+    Route::post('/{id}/status', [Penelitian_Controller::class, 'ubahStatus'])->name('status');
 });
 
 Route::middleware(['auth', 'verified', 'modul:gudang'])->prefix('gudang')->as('gudang.')->group(function () {
