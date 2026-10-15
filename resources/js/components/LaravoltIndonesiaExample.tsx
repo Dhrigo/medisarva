@@ -146,7 +146,6 @@ export default function LaravoltIndonesiaExample({
             setLoading(true);
             // Find province by code to get ID for API call
             const province = provinces.find((p) => norm(p.code) === norm(selectedProvince) || norm(p.id) === norm(selectedProvince));
-            // console.log('[Wilayah] Province change:', { selectedProvince, foundProvince: province });
             if (province) {
                 fetch(`${kabupatenEndpoint}/${province.id}`)
                     .then((response) => response.json())
@@ -157,7 +156,6 @@ export default function LaravoltIndonesiaExample({
                             code: norm(r.code ?? r.kode ?? r.id),
                         }));
                         setRegencies(normalized as Regency[]);
-                        // console.log('[Wilayah] Regencies loaded:', { count: normalized.length, selectedRegency });
                         setDistricts([]);
                         setVillages([]);
                         setLoading(false);
@@ -253,11 +251,6 @@ export default function LaravoltIndonesiaExample({
                         const inferredProvinceCode = String(selectedRegency).slice(0, 2);
                         province = provinces.find((p) => norm(p.code) === norm(inferredProvinceCode));
                         if (province) {
-                            // console.log('[Wilayah] Province inferred from regency prefix:', {
-                            //     selectedRegency,
-                            //     inferredProvinceCode,
-                            //     foundProvince: province,
-                            // });
                         }
                     }
 
@@ -272,20 +265,12 @@ export default function LaravoltIndonesiaExample({
                             })) as Regency[];
                             setRegencies(availableRegencies);
                             didFetchRegencies = true;
-                            // console.log('[Wilayah] Regencies loaded on-demand:', {
-                            //     count: availableRegencies.length,
-                            //     selectedRegency,
-                            // });
                         } catch (e) {
                             console.error('Error loading regencies (on-demand):', e);
                         } finally {
                             setLoading(false);
                         }
                     } else {
-                        // console.log('[Wilayah] Regency change skipped: gagal menentukan province untuk memuat regencies', {
-                        //     selectedRegency,
-                        //     selectedProvince,
-                        // });
                         return;
                     }
                 }
@@ -293,14 +278,6 @@ export default function LaravoltIndonesiaExample({
                 const searchKey = norm(normalizedRegencyValue || selectedRegency);
                 const regency = availableRegencies.find((r) => norm(r.code) === searchKey || norm(r.id) === searchKey);
 
-                // console.log('[Wilayah] Regency change:', {
-                //     selectedRegency,
-                //     searchKey,
-                //     regenciesCount: availableRegencies.length,
-                //     sample: availableRegencies[0],
-                //     foundRegency: regency,
-                //     didFetchRegencies,
-                // });
 
                 setLoading(true);
                 if (regency) {
@@ -312,7 +289,6 @@ export default function LaravoltIndonesiaExample({
                             code: norm(d.code ?? d.kode ?? d.id),
                         }));
                         setDistricts(normalized as District[]);
-                        // console.log('[Wilayah] Districts loaded:', { count: normalized.length, selectedDistrict });
                         setVillages([]);
                     } catch (error) {
                         console.error('Error loading districts:', error);
@@ -339,14 +315,12 @@ export default function LaravoltIndonesiaExample({
         }
 
         if (districts.length === 0) {
-            // console.log('[Wilayah] District change skipped: districts belum ter-load', { selectedDistrict });
             return;
         }
 
         // Find district by code to get ID for API call
         const searchKey = norm(selectedDistrict);
         const district = districts.find((d) => norm(d.code) === searchKey || norm(d.id) === searchKey);
-        // console.log('[Wilayah] District change:', { selectedDistrict, foundDistrict: district });
 
         if (district) {
             setLoading(true);
@@ -359,7 +333,6 @@ export default function LaravoltIndonesiaExample({
                         code: norm(v.code ?? v.kode ?? v.id),
                     }));
                     setVillages(normalized as Village[]);
-                    // console.log('[Wilayah] Villages loaded:', { count: normalized.length, selectedVillage });
                 })
                 .catch((error) => {
                     console.error('Error loading villages:', error);
@@ -382,13 +355,6 @@ export default function LaravoltIndonesiaExample({
                 setLoading(true);
                 // Resolve province (lenient match)
                 const province = provinces.find((p) => norm(p.code) === norm(selectedProvince) || norm(p.id) === norm(selectedProvince));
-                // console.log('[Bootstrap] Start with:', {
-                //     selectedProvince,
-                //     selectedRegency,
-                //     selectedDistrict,
-                //     selectedVillage,
-                //     foundProvince: province,
-                // });
                 if (!province) return;
 
                 // Always ensure regencies correspond to current province
@@ -398,7 +364,6 @@ export default function LaravoltIndonesiaExample({
                     const dataKab = await resKab.json();
                     regenciesData = (dataKab as any[]).map((r) => ({ ...r, code: r.code ?? r.kode ?? String(r.id) }));
                     setRegencies(regenciesData as Regency[]);
-                    // console.log('[Bootstrap] Loaded regencies:', { count: regenciesData.length });
                 }
 
                 // If a regency is selected but not present in options, refetch for safety
@@ -406,7 +371,6 @@ export default function LaravoltIndonesiaExample({
                 const regency = regencySelected
                     ? regenciesData.find((r: any) => norm(r.code) === norm(selectedRegency) || norm(r.id) === norm(selectedRegency))
                     : null;
-                // console.log('[Bootstrap] Match regency:', { selectedRegency, foundRegency: regency });
 
                 // Ensure districts are loaded when a valid regency is identified
                 let districtsData = districts;
@@ -420,14 +384,12 @@ export default function LaravoltIndonesiaExample({
                     const dataKec = await resKec.json();
                     districtsData = (dataKec as any[]).map((d) => ({ ...d, code: d.code ?? d.kode ?? String(d.id) }));
                     setDistricts(districtsData as District[]);
-                    // console.log('[Bootstrap] Loaded districts:', { count: districtsData.length });
                 }
 
                 // Ensure villages are loaded when a valid district is identified
                 const district = selectedDistrict
                     ? districtsData.find((d: any) => norm(d.code) === norm(selectedDistrict) || norm(d.id) === norm(selectedDistrict))
                     : null;
-                // console.log('[Bootstrap] Match district:', { selectedDistrict, foundDistrict: district });
 
                 const needVillages =
                     !!district &&
@@ -439,7 +401,6 @@ export default function LaravoltIndonesiaExample({
                     const dataDesa = await resDesa.json();
                     const villagesData = (dataDesa as any[]).map((v) => ({ ...v, code: v.code ?? v.kode ?? String(v.id) }));
                     setVillages(villagesData as Village[]);
-                    // console.log('[Bootstrap] Loaded villages:', { count: villagesData.length });
                 }
             } catch (e) {
                 console.error('Bootstrap wilayah gagal:', e);
