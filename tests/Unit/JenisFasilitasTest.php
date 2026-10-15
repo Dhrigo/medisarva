@@ -108,6 +108,37 @@ class JenisFasilitasTest extends TestCase
     }
 
     #[Test]
+    public function puskesmas_mendapat_modul_program(): void
+    {
+        $puskesmas = array_merge(
+            ModulKlinik::defaultAktif(),
+            ModulKlinik::tambahanUntuk(JenisFasilitas::PUSKESMAS->value),
+        );
+
+        $kode = array_map(static fn (ModulKlinik $m): string => $m->value, $puskesmas);
+
+        foreach (['kia', 'kb', 'imunisasi', 'gizi', 'kesling', 'surveilans', 'spm', 'pis_pk'] as $modul) {
+            $this->assertContains($modul, $kode);
+        }
+
+        $this->assertNotContains(ModulKlinik::RAWAT_INAP->value, $kode);
+    }
+
+    #[Test]
+    public function praktik_mandiri_hanya_modul_inti(): void
+    {
+        $mandiri = array_merge(
+            ModulKlinik::defaultAktif(),
+            ModulKlinik::tambahanUntuk(JenisFasilitas::MANDIRI->value),
+        );
+
+        $kode = array_map(static fn (ModulKlinik $m): string => $m->value, $mandiri);
+
+        $this->assertCount(count(ModulKlinik::defaultAktif()), array_unique($kode));
+        $this->assertNotContains(ModulKlinik::KIA->value, $kode);
+    }
+
+    #[Test]
     public function setiap_modul_memiliki_label(): void
     {
         foreach (ModulKlinik::cases() as $modul) {

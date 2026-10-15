@@ -41,6 +41,20 @@ class SettingFasilitasSeeder extends Seeder
             'nib' => '',
             'kode_kemenkes' => '',
         ],
+        [
+            'kode' => 'PUSKESMAS',
+            'nama' => 'Puskesmas',
+            'jenis' => JenisFasilitas::PUSKESMAS->value,
+            'nib' => '',
+            'kode_kemenkes' => '',
+        ],
+        [
+            'kode' => 'MANDIRI',
+            'nama' => 'Praktik Mandiri',
+            'jenis' => JenisFasilitas::MANDIRI->value,
+            'nib' => '',
+            'kode_kemenkes' => '',
+        ],
     ];
 
     /**
