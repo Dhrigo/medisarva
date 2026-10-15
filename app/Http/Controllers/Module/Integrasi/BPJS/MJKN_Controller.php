@@ -428,7 +428,7 @@ class MJKN_Controller extends Controller
 
         // === Ambil Poli ===
         $poli = Poli::where('kode', $kode_poli)->first();
-        // Debugging sementara
+
         if (! $poli) {
             return response()->json([
                 'metadata' => ['message' => 'Poli Tidak Ditemukan', 'code' => 201],

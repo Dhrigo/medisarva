@@ -65,7 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/get_practitioner_satu_sehat/{nik}', [Satu_Sehat_Controller::class, 'get_practitioner']);
     Route::get('/get_location', [Satu_Sehat_Controller::class, 'get_location']);
 
-    // API untuk Setting Harga Jual (tanpa CSRF, sementara tanpa auth untuk test)
+    // API untuk Setting Harga Jual (di dalam grup auth di atas; dialog memakai endpoint ini sebagai kanonik).
     Route::get('/setting-harga-jual/get-settings', [Setting_Harga_Jual_Controller::class, 'getSettings']);
     Route::post('/setting-harga-jual', [Setting_Harga_Jual_Controller::class, 'store']);
     Route::post('/setting-harga-jual-utama', [Setting_Harga_Jual_Controller::class, 'storeUtama']);
