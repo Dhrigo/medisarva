@@ -307,7 +307,7 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
         const margin = 16;
 
         let left = buttonPosition.x;
-        let top = buttonPosition.y + buttonHeight; // 8px gap below button
+        const top = buttonPosition.y + buttonHeight; // 8px gap below button
 
         // Handle horizontal positioning
         if (left + maxWidgetWidth > window.innerWidth - margin) {

@@ -791,7 +791,7 @@ export default function PemeriksaanSoapBidan() {
         }
 
         // Build signa_deskriptif untuk NON-RACIKAN
-        let dataToSave: ObatInList = {
+        const dataToSave: ObatInList = {
             ...obatData,
             signa_durasi_satuan: obatData.signa_durasi_satuan,
             dtd_mode: obatData.dtd_mode as 'DTD' | 'NON DTD'
@@ -1692,7 +1692,7 @@ export default function PemeriksaanSoapBidan() {
         const raw = (formData.suhu || '').trim();
         if (!raw) return;
         // Auto-correct: replace comma or slash with dot
-        const correctedValue = raw.replace(/[,\/]/g, '.');
+        const correctedValue = raw.replace(/[,/]/g, '.');
 
         const suhuNumber = parseFloat(correctedValue);
         if (isNaN(suhuNumber)) {
@@ -2848,7 +2848,7 @@ export default function PemeriksaanSoapBidan() {
                                                                     value={formData.suhu}
                                                                     onChange={(e) => {
                                                                         // Auto-correct: replace comma or slash with dot
-                                                                        const correctedValue = e.target.value.replace(/[,\/]/g, '.');
+                                                                        const correctedValue = e.target.value.replace(/[,/]/g, '.');
                                                                         setFormData((prev) => ({ ...prev, suhu: correctedValue }));
                                                                     }}
                                                                     onBlur={handleSuhuBlur}

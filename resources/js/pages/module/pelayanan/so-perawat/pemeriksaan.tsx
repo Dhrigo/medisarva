@@ -860,7 +860,7 @@ export default function PemeriksaanPerawat() {
     const handleSuhuBlur = async () => {
         if (!suhu) return;
         // Auto-correct: replace comma or slash with dot
-        let valueRaw = suhu.trim().replace(/[,\/]/g, '.');
+        const valueRaw = suhu.trim().replace(/[,/]/g, '.');
 
         const suhuNumber = parseFloat(valueRaw);
         if (isNaN(suhuNumber)) {
@@ -1579,7 +1579,7 @@ export default function PemeriksaanPerawat() {
                                                             value={suhu}
                                                             onChange={(e) => {
                                                                 // Auto-correct: replace comma or slash with dot
-                                                                const correctedValue = e.target.value.replace(/[,\/]/g, '.');
+                                                                const correctedValue = e.target.value.replace(/[,/]/g, '.');
                                                                 setSuhu(correctedValue);
                                                             }}
                                                             onBlur={handleSuhuBlur}

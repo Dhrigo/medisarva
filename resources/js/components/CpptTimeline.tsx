@@ -349,7 +349,7 @@ export default function CpptTimeline({ nomor_register, entries, loading = false 
                                                             let httItems: any[] = Array.isArray(p?.tableData?.httItems) ? p.tableData.httItems : [];
                                                             if ((!httItems || httItems.length === 0) && p?.htt) {
                                                                 try {
-                                                                    let raw = p.htt;
+                                                                    const raw = p.htt;
                                                                     if (typeof raw === 'string') {
                                                                         const s = raw.trim();
                                                                         if (s.startsWith('[')) {
