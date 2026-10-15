@@ -35,6 +35,7 @@ class PegajianGaji extends Model
         'iuran_pensiun',
         'bruto',
         'pph21',
+        'metode_pph',
         'catatan',
     ];
 

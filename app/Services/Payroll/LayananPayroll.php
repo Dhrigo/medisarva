@@ -23,8 +23,9 @@ final class LayananPayroll
      *
      * Gaji akhir (jumlah + tunjangan - potongan) tidak pernah di bawah nol;
      * bila potongan melampaui penerimaan, hasilnya dipatok di 0. PPh 21
-     * dihitung dari bruto (jumlah + tunjangan) memakai KalkulatorPph21 dan
-     * disimpan terpisah; gaji bersih = gaji akhir - PPh 21.
+     * dihitung dari bruto (jumlah + tunjangan): TER untuk bulan berjalan,
+     * progresif disetahunkan untuk masa pajak terakhir/Desember; gaji
+     * bersih = gaji akhir - PPh 21.
      */
     public function hitungPegajian(
         Periode $periode,
@@ -36,9 +37,18 @@ final class LayananPayroll
         string $statusPtkp = 'TK/0',
         bool $npwp = true,
         float $iuranPensiun = 0.0,
+        string $metodePph = 'ter',
     ): PegajianGaji {
         $bruto = $jumlah + $tunjangan;
-        $pajak = (new KalkulatorPph21)->hitungBulanan($bruto, $statusPtkp, $iuranPensiun, $npwp);
+        $kalkulator = new KalkulatorPph21;
+
+        if (! in_array($metodePph, ['ter', 'progresif'], true)) {
+            throw new RuntimeException("Metode PPh {$metodePph} tidak dikenal.");
+        }
+
+        $pph = $metodePph === 'progresif'
+            ? $kalkulator->hitungBulanan($bruto, $statusPtkp, $iuranPensiun, $npwp)['pph21_sebulan']
+            : $kalkulator->hitungTerBulanan($bruto, $statusPtkp, $npwp)['pph21'];
 
         return PegajianGaji::updateOrCreate(
             ['nomor' => $this->nomor($periode, $user)],
@@ -53,7 +63,8 @@ final class LayananPayroll
                 'npwp' => $npwp,
                 'iuran_pensiun' => $iuranPensiun,
                 'bruto' => $bruto,
-                'pph21' => $pajak['pph21_sebulan'],
+                'pph21' => $pph,
+                'metode_pph' => $metodePph,
             ]
         );
     }

@@ -55,6 +55,7 @@ class Payroll_Controller extends Controller
             'status_ptkp' => ['nullable', 'string', 'in:'.implode(',', KalkulatorPph21::statusValid())],
             'npwp' => ['nullable', 'boolean'],
             'iuran_pensiun' => ['nullable', 'numeric', 'min:0'],
+            'metode_pph' => ['nullable', 'string', 'in:ter,progresif'],
         ]);
 
         $this->layanan->hitungPegajian(
@@ -67,6 +68,7 @@ class Payroll_Controller extends Controller
             statusPtkp: $data['status_ptkp'] ?? 'TK/0',
             npwp: (bool) ($data['npwp'] ?? true),
             iuranPensiun: (float) ($data['iuran_pensiun'] ?? 0),
+            metodePph: $data['metode_pph'] ?? 'ter',
         );
 
         return redirect()->back();
