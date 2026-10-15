@@ -1009,13 +1009,24 @@ class PasienController extends Controller
         }
     }
 
-    // Ambil pasien yang dishare dalam grup klinik
+    // Ambil pasien yang dishare dalam grup klinik.
+    // Selain kode klinik, pemanggil wajib menyertakan header X-Sync-Token
+    // yang sama dengan PASIEN_SYNC_TOKEN bila token tersebut dikonfigurasi.
     public function shared(Request $request)
     {
         // Validasi input kode_klinik
         $request->validate([
             'kode_klinik' => 'required|string',
         ]);
+
+        $token = (string) env('PASIEN_SYNC_TOKEN', '');
+
+        if ($token !== '' && ! hash_equals($token, (string) $request->header('X-Sync-Token', ''))) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Token sinkronisasi tidak valid.',
+            ], 403);
+        }
 
         $kodeKlinikRequest = $request->kode_klinik;
 

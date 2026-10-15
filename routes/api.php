@@ -234,8 +234,9 @@ Route::middleware('auth')->group(function () {
 });
 
 // Endpoint berbagi data antar klinik. Sengaja tidak memakai middleware auth:
-// pemanggil adalah instalasi lain yang/presentation Bearer di luar sesi. Kode
-// klinik pada web_settings menjadi satu-satunya penjaga saat ini.
+// pemanggil adalah instalasi lain di luar sesi. Penjaganya berlapis: header
+// X-Sync-Token (disamakan PASIEN_SYNC_TOKEN bila dikonfigurasi) + kode
+// klinik pada web_settings.
 Route::get('/pasien/shared', [PasienController::class, 'shared']);
 
 Route::prefix('m_jkn')->group(function () {
