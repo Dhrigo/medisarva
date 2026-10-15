@@ -222,9 +222,6 @@ const mainNavItems: MenuItem[] = [
             },
         ],
     },
-    // TODO: Halaman Radiologi belum dibuat, route-nya dinonaktifkan.
-    // Aktifkan kembali beserta Route::get('/radiologi') di routes/web.php
-    // saat halaman Inertia-nya tersedia.
     {
         title: 'Rawat Inap',
         icon: BedDouble,

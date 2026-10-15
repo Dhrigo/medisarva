@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Minus, Plus, Sparkles, X, Send, Loader2, Bell, Copy, Check } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { usePage } from '@inertiajs/react';
+import { Bell, Check, Copy, Loader2, Minus, Send, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -33,13 +34,17 @@ export default function AiAssistantWidget({ diagnosisData }: AiAssistantWidgetPr
     const [mode, setMode] = useState<'tanya' | 'diagnosa'>('tanya');
     const [text, setText] = useState('');
     const [loading, setLoading] = useState(false);
-    const [messages, setMessages] = useState<Array<{ type: 'question' | 'answer', content: string }>>([]);
+    const [messages, setMessages] = useState<Array<{ type: 'question' | 'answer'; content: string }>>([]);
     const [hasUnreadAnswer, setHasUnreadAnswer] = useState(false);
     const [isFirstOpen, setIsFirstOpen] = useState(true);
     const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
     const [buttonPosition, setButtonPosition] = useState({ x: 0, y: 0 }); // Will be set in useEffect
     const [isDragging, setIsDragging] = useState(false);
     const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+
+    // Nama pengguna masuk dari shared props Inertia, fallback 'Dokter'.
+    const halaman = usePage().props as unknown as { auth?: { user?: { name?: string } } };
+    const namaPengguna = halaman.auth?.user?.name?.trim() ? String(halaman.auth.user.name) : 'Dokter';
 
     // Auto-minimize on Inertia navigation start so it closes on page changes
     useEffect(() => {
@@ -54,7 +59,7 @@ export default function AiAssistantWidget({ diagnosisData }: AiAssistantWidgetPr
         if (typeof window !== 'undefined') {
             setButtonPosition({
                 x: window.innerWidth - 96, // Bottom right (80px button + 16px margin)
-                y: window.innerHeight - 60 // Fixed at bottom with 60px margin
+                y: window.innerHeight - 60, // Fixed at bottom with 60px margin
             });
         }
     }, []);
@@ -68,11 +73,7 @@ export default function AiAssistantWidget({ diagnosisData }: AiAssistantWidgetPr
         return 'Selamat Malam';
     };
 
-    // Function to get doctor name (you can modify this to get from auth/session)
-    const getDoctorName = () => {
-        // TODO: Replace with actual logged-in doctor name from auth context
-        return 'Dokter'; // Default fallback
-    };
+    const getDoctorName = () => namaPengguna;
 
     // Function to copy text to clipboard
     const copyToClipboard = async (text: string, index: number) => {
@@ -91,7 +92,7 @@ export default function AiAssistantWidget({ diagnosisData }: AiAssistantWidgetPr
         setIsDragging(true);
         setDragStart({
             x: e.clientX - buttonPosition.x,
-            y: e.clientY - buttonPosition.y
+            y: e.clientY - buttonPosition.y,
         });
     };
 
@@ -107,7 +108,7 @@ export default function AiAssistantWidget({ diagnosisData }: AiAssistantWidgetPr
 
         setButtonPosition({
             x: Math.max(16, Math.min(newX, maxX)),
-            y: Math.max(16, Math.min(newY, maxY))
+            y: Math.max(16, Math.min(newY, maxY)),
         });
     };
 
@@ -151,7 +152,7 @@ export default function AiAssistantWidget({ diagnosisData }: AiAssistantWidgetPr
         // Build keluhan text
         let keluhanText = '';
         if (keluhan && keluhan.length > 0) {
-            keluhanText = keluhan.map(k => `${k.keluhan} selama ${k.durasi}`).join(', ');
+            keluhanText = keluhan.map((k) => `${k.keluhan} selama ${k.durasi}`).join(', ');
         } else {
             keluhanText = '-';
         }
@@ -189,7 +190,7 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
             setLoading(true);
 
             // Add question to messages
-            setMessages(prev => [...prev, { type: 'question', content: question }]);
+            setMessages((prev) => [...prev, { type: 'question', content: question }]);
             setText('');
 
             try {
@@ -208,17 +209,19 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
                 const data = await response.json();
 
                 // Add answer to messages
-                setMessages(prev => [...prev, { type: 'answer', content: data.result || 'Tidak ada jawaban yang diterima.' }]);
+                setMessages((prev) => [...prev, { type: 'answer', content: data.result || 'Tidak ada jawaban yang diterima.' }]);
 
                 // Play notification sound and set unread flag if widget is minimized
                 if (minimized) {
-                    const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBDOH0fPTgjMGHm7A7+OZURE');
-                    audio.play().catch(e => console.log('Audio play failed:', e));
+                    const audio = new Audio(
+                        'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBDOH0fPTgjMGHm7A7+OZURE',
+                    );
+                    audio.play().catch((e) => console.log('Audio play failed:', e));
                     setHasUnreadAnswer(true);
                 }
             } catch (error) {
                 console.error('Error calling AI API:', error);
-                setMessages(prev => [...prev, { type: 'answer', content: 'Maaf, terjadi kesalahan saat menghubungi AI. Silakan coba lagi.' }]);
+                setMessages((prev) => [...prev, { type: 'answer', content: 'Maaf, terjadi kesalahan saat menghubungi AI. Silakan coba lagi.' }]);
             } finally {
                 setLoading(false);
             }
@@ -228,7 +231,7 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
             setLoading(true);
 
             // Add diagnosis prompt to messages
-            setMessages(prev => [...prev, { type: 'question', content: diagnosisPrompt }]);
+            setMessages((prev) => [...prev, { type: 'question', content: diagnosisPrompt }]);
             setText('');
 
             try {
@@ -247,17 +250,19 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
                 const data = await response.json();
 
                 // Add diagnosis result to messages
-                setMessages(prev => [...prev, { type: 'answer', content: data.result || 'Tidak ada hasil diagnosa yang diterima.' }]);
+                setMessages((prev) => [...prev, { type: 'answer', content: data.result || 'Tidak ada hasil diagnosa yang diterima.' }]);
 
                 // Play notification sound and set unread flag if widget is minimized
                 if (minimized) {
-                    const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBDOH0fPTgjMGHm7A7+OZURE');
-                    audio.play().catch(e => console.log('Audio play failed:', e));
+                    const audio = new Audio(
+                        'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBDOH0fPTgjMGHm7A7+OZURE',
+                    );
+                    audio.play().catch((e) => console.log('Audio play failed:', e));
                     setHasUnreadAnswer(true);
                 }
             } catch (error) {
                 console.error('Error calling AI API:', error);
-                setMessages(prev => [...prev, { type: 'answer', content: 'Maaf, terjadi kesalahan saat melakukan diagnosa. Silakan coba lagi.' }]);
+                setMessages((prev) => [...prev, { type: 'answer', content: 'Maaf, terjadi kesalahan saat melakukan diagnosa. Silakan coba lagi.' }]);
             } finally {
                 setLoading(false);
             }
@@ -276,13 +281,13 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
                     }
                 }}
                 onMouseDown={handleMouseDown}
-                className="fixed z-[9999] flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-white shadow-lg hover:bg-blue-700 focus:outline-none relative cursor-move"
+                className="fixed relative z-[9999] flex cursor-move items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-white shadow-lg hover:bg-blue-700 focus:outline-none"
                 style={{
                     position: 'fixed',
                     zIndex: 9999,
                     left: `${buttonPosition.x}px`,
                     top: `${buttonPosition.y}px`,
-                    cursor: isDragging ? 'grabbing' : 'grab'
+                    cursor: isDragging ? 'grabbing' : 'grab',
                 }}
                 aria-label="Open AI Assistant"
                 title="Drag to move, click to open"
@@ -291,8 +296,8 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
                 <span className="text-sm font-medium">AI</span>
                 {hasUnreadAnswer && (
                     <div className="absolute -top-1 -right-1 flex items-center justify-center">
-                        <Bell className="h-4 w-4 text-yellow-400 animate-pulse" />
-                        <span className="absolute top-0 right-0 h-2 w-2 bg-red-500 rounded-full"></span>
+                        <Bell className="h-4 w-4 animate-pulse text-yellow-400" />
+                        <span className="absolute top-0 right-0 h-2 w-2 rounded-full bg-red-500"></span>
                     </div>
                 )}
             </button>
@@ -302,7 +307,7 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
     // Calculate smart positioning for widget
     const getWidgetPosition = () => {
         const maxWidgetWidth = Math.min(448, window.innerWidth - 10); // 28rem or viewport - 32px margin
-        const baseWidgetHeight = 700; // base height - increased for larger chat area        
+        const baseWidgetHeight = 700; // base height - increased for larger chat area
         const buttonHeight = 20;
         const margin = 16;
 
@@ -350,32 +355,38 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
                 top: `${widgetPos.top}px`,
                 width: `${widgetPos.maxWidth}px`,
                 height: `${widgetPos.height}px`,
-                maxWidth: 'calc(100vw - 2rem)'
+                maxWidth: 'calc(100vw - 2rem)',
             }}
         >
-            <Card className="shadow-xl border rounded-lg overflow-hidden bg-gray-950 border-gray-800 flex flex-col h-full">
+            <Card className="flex h-full flex-col overflow-hidden rounded-lg border border-gray-800 bg-gray-950 shadow-xl">
                 {/* Header */}
-                <div className="flex items-center justify-between border-b border-gray-800 bg-gray-900 px-3 py-2 flex-shrink-0">
+                <div className="flex flex-shrink-0 items-center justify-between border-b border-gray-800 bg-gray-900 px-3 py-2">
                     <div className="flex items-center gap-2">
                         <Sparkles className="h-4 w-4 text-blue-400" />
                         <span className="text-sm font-semibold text-gray-100">AI Assistant</span>
                     </div>
                     <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-gray-400 hover:text-gray-100 hover:bg-gray-700" onClick={() => {
-                            setMinimized(true);
-                            // Reset button position to bottom right when minimizing
-                            setButtonPosition({
-                                x: window.innerWidth - 96,
-                                y: window.innerHeight - 60
-                            });
-                        }} title="Minimize">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-gray-400 hover:bg-gray-700 hover:text-gray-100"
+                            onClick={() => {
+                                setMinimized(true);
+                                // Reset button position to bottom right when minimizing
+                                setButtonPosition({
+                                    x: window.innerWidth - 96,
+                                    y: window.innerHeight - 60,
+                                });
+                            }}
+                            title="Minimize"
+                        >
                             <Minus className="h-4 w-4" />
                         </Button>
                     </div>
                 </div>
 
                 {/* Body */}
-                <div className="bg-gray-950 flex-1 overflow-hidden min-h-0">
+                <div className="min-h-0 flex-1 overflow-hidden bg-gray-950">
                     {messages.length === 0 ? (
                         <div className="flex h-full w-full items-center justify-center">
                             <div className="space-y-2 text-center">
@@ -383,7 +394,9 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
                                 <h3 className="text-base font-semibold text-gray-100">AI Assistant</h3>
                                 {isFirstOpen ? (
                                     <div className="space-y-1">
-                                        <p className="text-sm text-blue-400 font-medium">{getGreeting()}, {getDoctorName()}!</p>
+                                        <p className="text-sm font-medium text-blue-400">
+                                            {getGreeting()}, {getDoctorName()}!
+                                        </p>
                                         <p className="text-sm text-gray-400">Mulai percakapan dengan AI</p>
                                     </div>
                                 ) : (
@@ -392,29 +405,28 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
                             </div>
                         </div>
                     ) : (
-                        <div className="h-full overflow-y-auto p-2 space-y-3">
+                        <div className="h-full space-y-3 overflow-y-auto p-2">
                             {messages.map((message, index) => (
                                 <div key={index} className={`flex flex-col ${message.type === 'question' ? 'items-end' : 'items-start'}`}>
-                                    <div className={`max-w-[80%] rounded-lg text-sm ${message.type === 'question'
-                                        ? 'bg-blue-600 text-white px-3 py-2'
-                                        : 'bg-gray-900 border border-gray-700 text-gray-100 px-4 py-3'
-                                        }`}>
+                                    <div
+                                        className={`max-w-[80%] rounded-lg text-sm ${
+                                            message.type === 'question'
+                                                ? 'bg-blue-600 px-3 py-2 text-white'
+                                                : 'border border-gray-700 bg-gray-900 px-4 py-3 text-gray-100'
+                                        }`}
+                                    >
                                         {message.type === 'answer' ? (
-                                            <div className="prose prose-invert prose-sm max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_strong]:text-blue-300 [&_strong]:font-bold [&_p]:leading-relaxed">
-                                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                                    {message.content}
-                                                </ReactMarkdown>
+                                            <div className="prose prose-sm max-w-none prose-invert [&_p]:leading-relaxed [&_strong]:font-bold [&_strong]:text-blue-300 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+                                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
                                             </div>
                                         ) : (
-                                            <div className="whitespace-pre-wrap break-words">
-                                                {message.content}
-                                            </div>
+                                            <div className="break-words whitespace-pre-wrap">{message.content}</div>
                                         )}
                                     </div>
                                     {message.type === 'answer' && (
                                         <button
                                             onClick={() => copyToClipboard(message.content, index)}
-                                            className="mt-1 opacity-70 hover:opacity-100 transition-opacity duration-200 p-1 rounded hover:bg-gray-800 text-gray-400 hover:text-gray-200 text-xs flex items-center gap-1"
+                                            className="mt-1 flex items-center gap-1 rounded p-1 text-xs text-gray-400 opacity-70 transition-opacity duration-200 hover:bg-gray-800 hover:text-gray-200 hover:opacity-100"
                                             title="Copy jawaban"
                                         >
                                             {copiedIndex === index ? (
@@ -434,7 +446,7 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
                             ))}
                             {loading && (
                                 <div className="flex justify-start">
-                                    <div className="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm">
+                                    <div className="rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm">
                                         <div className="flex items-center gap-2">
                                             <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
                                             <span className="text-gray-100">AI sedang berpikir...</span>
@@ -447,7 +459,7 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
                 </div>
 
                 {/* Footer Controls */}
-                <div className="border-t border-gray-800 bg-gray-900 px-3 py-2 flex-shrink-0">
+                <div className="flex-shrink-0 border-t border-gray-800 bg-gray-900 px-3 py-2">
                     <div className="flex flex-col gap-2">
                         {/* Top: Wide textarea that grows vertically */}
                         <Textarea
@@ -465,16 +477,16 @@ ${anamnesa ? `Anamnesa: ${anamnesa}` : ''}`;
                                 loading
                                     ? 'Menunggu jawaban AI...'
                                     : mode === 'tanya'
-                                        ? 'Tulis pertanyaan... (Enter untuk kirim, Shift+Enter baris baru)'
-                                        : 'Template diagnosa telah diisi otomatis. Anda dapat mengedit sebelum mengirim.'
+                                      ? 'Tulis pertanyaan... (Enter untuk kirim, Shift+Enter baris baru)'
+                                      : 'Template diagnosa telah diisi otomatis. Anda dapat mengedit sebelum mengirim.'
                             }
                             rows={3}
-                            className="w-full text-sm resize-none overflow-x-hidden max-h-16 overflow-y-auto bg-gray-800 border-gray-700 text-gray-100 placeholder:text-gray-400 focus:border-blue-400"
+                            className="max-h-16 w-full resize-none overflow-x-hidden overflow-y-auto border-gray-700 bg-gray-800 text-sm text-gray-100 placeholder:text-gray-400 focus:border-blue-400"
                         />
 
                         {/* Bottom: Select on left, Enter button on right */}
                         <div className="flex items-center gap-2">
-                            <Select value={mode} onValueChange={(v) => setMode((v as 'tanya' | 'diagnosa'))}>
+                            <Select value={mode} onValueChange={(v) => setMode(v as 'tanya' | 'diagnosa')}>
                                 <SelectTrigger className="h-8 w-[110px]">
                                     <SelectValue placeholder="Pilih" />
                                 </SelectTrigger>
