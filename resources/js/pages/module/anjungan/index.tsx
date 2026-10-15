@@ -1,12 +1,12 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 type PageProps = {
     daftar?: {
@@ -40,48 +40,71 @@ export default function Page() {
     const [manualJenis, setManualJenis] = useState('loket');
     const [manualPoli, setManualPoli] = useState('');
 
-    const aksi = (id: number, url: string) => router.post(url, {}, {
-        preserveState: true,
-        onFinish: () => router.visit('/anjungan', { preserveState: true }),
-    });
+    const aksi = (id: number, url: string) =>
+        router.post(
+            url,
+            {},
+            {
+                preserveState: true,
+                onFinish: () => router.visit('/anjungan', { preserveState: true }),
+            },
+        );
 
-    const posisi = (id: number) => router.get(`/anjungan/${id}/posisi`, {}, {
-        preserveState: true,
-        onFinish: () => router.visit('/anjungan', { preserveState: true }),
-    });
+    const posisi = (id: number) =>
+        router.get(
+            `/anjungan/${id}/posisi`,
+            {},
+            {
+                preserveState: true,
+                onFinish: () => router.visit('/anjungan', { preserveState: true }),
+            },
+        );
 
     const checkin = () => {
         if (!noRm.trim()) return;
-        router.post('/anjungan/checkin', { no_rm: noRm.trim(), jenis: jenisCheckin }, {
-            preserveState: true,
-            onFinish: () => router.visit('/anjungan', { preserveState: true }),
-        });
+        router.post(
+            '/anjungan/checkin',
+            { no_rm: noRm.trim(), jenis: jenisCheckin },
+            {
+                preserveState: true,
+                onFinish: () => router.visit('/anjungan', { preserveState: true }),
+            },
+        );
     };
 
-    const panggilBerikutnya = () => router.post('/anjungan/berikutnya', {}, {
-        preserveState: true,
-        onFinish: () => router.visit('/anjungan', { preserveState: true }),
-    });
+    const panggilBerikutnya = () =>
+        router.post(
+            '/anjungan/berikutnya',
+            {},
+            {
+                preserveState: true,
+                onFinish: () => router.visit('/anjungan', { preserveState: true }),
+            },
+        );
 
     const daftarManual = () => {
-        router.post('/anjungan', {
-            jenis: manualJenis,
-            poli_id: manualPoli ? Number(manualPoli) : null,
-            nama_pasien: manualNama.trim() || null,
-        }, {
-            preserveState: true,
-            onSuccess: () => {
-                setBukaManual(false);
-                setManualNama('');
+        router.post(
+            '/anjungan',
+            {
+                jenis: manualJenis,
+                poli_id: manualPoli ? Number(manualPoli) : null,
+                nama_pasien: manualNama.trim() || null,
             },
-            onFinish: () => router.visit('/anjungan', { preserveState: true }),
-        });
+            {
+                preserveState: true,
+                onSuccess: () => {
+                    setBukaManual(false);
+                    setManualNama('');
+                },
+                onFinish: () => router.visit('/anjungan', { preserveState: true }),
+            },
+        );
     };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Anjungan Mandiri" />
-            <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
+            <div className="min-0 flex h-full flex-1 flex-col gap-4 p-4">
                 {flash?.success && (
                     <Card className="border-emerald-500/30 bg-emerald-500/10">
                         <CardContent className="p-3 text-sm text-emerald-600 dark:text-emerald-400">{flash.success}</CardContent>
@@ -95,13 +118,13 @@ export default function Page() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Check-in Mandiri</CardTitle>
-                        <CardDescription>
-                            Pasien mengetik nomor RM — nama diambil dari data pasien, lalu nomor antrean diterbitkan.
-                        </CardDescription>
+                        <CardDescription>Pasien mengetik nomor RM — nama diambil dari data pasien, lalu nomor antrean diterbitkan.</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-wrap items-end gap-2">
                         <div className="flex flex-col gap-1">
-                            <label className="text-xs text-muted-foreground" htmlFor="anjungan-no-rm">Nomor RM</label>
+                            <label className="text-xs text-muted-foreground" htmlFor="anjungan-no-rm">
+                                Nomor RM
+                            </label>
                             <Input
                                 id="anjungan-no-rm"
                                 value={noRm}
@@ -111,7 +134,9 @@ export default function Page() {
                             />
                         </div>
                         <div className="flex flex-col gap-1">
-                            <label className="text-xs text-muted-foreground" htmlFor="anjungan-jenis">Tujuan</label>
+                            <label className="text-xs text-muted-foreground" htmlFor="anjungan-jenis">
+                                Tujuan
+                            </label>
                             <select
                                 id="anjungan-jenis"
                                 value={jenisCheckin}
@@ -125,7 +150,9 @@ export default function Page() {
                             </select>
                         </div>
                         <Button onClick={checkin}>Check-in</Button>
-                        <Button variant="outline" onClick={panggilBerikutnya}>Panggil Berikutnya</Button>
+                        <Button variant="outline" onClick={panggilBerikutnya}>
+                            Panggil Berikutnya
+                        </Button>
                         <Button variant="outline" onClick={() => setBukaManual(!bukaManual)}>
                             {bukaManual ? 'Tutup Manual' : 'Daftar Manual'}
                         </Button>
@@ -133,7 +160,9 @@ export default function Page() {
                     {bukaManual && (
                         <CardContent className="flex flex-wrap items-end gap-2 border-t pt-3">
                             <div className="flex flex-col gap-1">
-                                <label className="text-xs text-muted-foreground" htmlFor="anjungan-nama">Nama pasien (walk-in)</label>
+                                <label className="text-xs text-muted-foreground" htmlFor="anjungan-nama">
+                                    Nama pasien (walk-in)
+                                </label>
                                 <Input
                                     id="anjungan-nama"
                                     value={manualNama}
@@ -143,7 +172,9 @@ export default function Page() {
                                 />
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="text-xs text-muted-foreground" htmlFor="anjungan-mjenis">Tujuan</label>
+                                <label className="text-xs text-muted-foreground" htmlFor="anjungan-mjenis">
+                                    Tujuan
+                                </label>
                                 <select
                                     id="anjungan-mjenis"
                                     value={manualJenis}
@@ -157,7 +188,9 @@ export default function Page() {
                                 </select>
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="text-xs text-muted-foreground" htmlFor="anjungan-mpoli">Poli</label>
+                                <label className="text-xs text-muted-foreground" htmlFor="anjungan-mpoli">
+                                    Poli
+                                </label>
                                 <select
                                     id="anjungan-mpoli"
                                     value={manualPoli}
@@ -166,7 +199,9 @@ export default function Page() {
                                 >
                                     <option value="">Tanpa poli</option>
                                     {(polis ?? []).map((p) => (
-                                        <option key={p.id} value={p.id}>{p.nama}</option>
+                                        <option key={p.id} value={p.id}>
+                                            {p.nama}
+                                        </option>
                                     ))}
                                 </select>
                             </div>
@@ -177,9 +212,7 @@ export default function Page() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Anjungan Mandiri (Kios Antrean)</CardTitle>
-                        <CardDescription>
-                            Daftar aksi loket/poli/apotek/lab hari ini — panggil, selesai, atau batalkan.
-                        </CardDescription>
+                        <CardDescription>Daftar aksi loket/poli/apotek/lab hari ini — panggil, selesai, atau batalkan.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Table>
@@ -194,39 +227,41 @@ export default function Page() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {baris.length ? baris.map((a) => (
-                                    <TableRow key={a.id}>
-                                        <TableCell className="font-medium">{a.antrian ?? a.kode_panggil}</TableCell>
-                                        <TableCell>{a.nama_pasien ?? '-'}</TableCell>
-                                        <TableCell>{a.poli?.nama ?? '-'}</TableCell>
-                                        <TableCell>{a.jenis}</TableCell>
-                                        <TableCell className="text-center">
-                                            <Badge variant="outline">{a.status}</Badge>
-                                        </TableCell>
-                                        <TableCell className="flex justify-end gap-1">
-                                            {a.status === 'menunggu' && (
-                                                <>
-                                                    <Button size="sm" variant="outline" onClick={() => aksi(a.id, `/anjungan/${a.id}/panggil`)}>
-                                                        Panggil
+                                {baris.length ? (
+                                    baris.map((a) => (
+                                        <TableRow key={a.id}>
+                                            <TableCell className="font-medium">{a.antrian ?? a.kode_panggil}</TableCell>
+                                            <TableCell>{a.nama_pasien ?? '-'}</TableCell>
+                                            <TableCell>{a.poli?.nama ?? '-'}</TableCell>
+                                            <TableCell>{a.jenis}</TableCell>
+                                            <TableCell className="text-center">
+                                                <Badge variant="outline">{a.status}</Badge>
+                                            </TableCell>
+                                            <TableCell className="flex justify-end gap-1">
+                                                {a.status === 'menunggu' && (
+                                                    <>
+                                                        <Button size="sm" variant="outline" onClick={() => aksi(a.id, `/anjungan/${a.id}/panggil`)}>
+                                                            Panggil
+                                                        </Button>
+                                                        <Button size="sm" variant="outline" onClick={() => posisi(a.id)}>
+                                                            Posisi
+                                                        </Button>
+                                                    </>
+                                                )}
+                                                {(a.status === 'menunggu' || a.status === 'dipanggil') && (
+                                                    <Button size="sm" variant="outline" onClick={() => aksi(a.id, `/anjungan/${a.id}/selesai`)}>
+                                                        Selesai
                                                     </Button>
-                                                    <Button size="sm" variant="outline" onClick={() => posisi(a.id)}>
-                                                        Posisi
+                                                )}
+                                                {a.status !== 'selesai' && (
+                                                    <Button size="sm" variant="outline" onClick={() => aksi(a.id, `/anjungan/${a.id}/batal`)}>
+                                                        Batal
                                                     </Button>
-                                                </>
-                                            )}
-                                            {(a.status === 'menunggu' || a.status === 'dipanggil') && (
-                                                <Button size="sm" variant="outline" onClick={() => aksi(a.id, `/anjungan/${a.id}/selesai`)}>
-                                                    Selesai
-                                                </Button>
-                                            )}
-                                            {a.status !== 'selesai' && (
-                                                <Button size="sm" variant="outline" onClick={() => aksi(a.id, `/anjungan/${a.id}/batal`)}>
-                                                    Batal
-                                                </Button>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                )) : (
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
                                     <TableRow>
                                         <TableCell colSpan={6} className="text-center text-muted-foreground">
                                             Belum ada antrean anjungan hari ini.

@@ -1,16 +1,24 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 type PageProps = {
     daftar?: {
-        data: { id: number; nomor: string; tanggal: string; keterangan: string | null; total_debit: number; total_kredit: number; diposting?: boolean }[];
+        data: {
+            id: number;
+            nomor: string;
+            tanggal: string;
+            keterangan: string | null;
+            total_debit: number;
+            total_kredit: number;
+            diposting?: boolean;
+        }[];
         links?: { url: string | null; label: string; active: boolean }[];
     };
     coas?: { id: number; kode: string; nama: string; jenis: string }[];
@@ -41,8 +49,7 @@ export default function Page() {
         { coa_id: '', debit: '', kredit: '' },
     ]);
 
-    const ubahBaris = (i: number, kunci: keyof Baris, nilai: string) =>
-        setDetails((d) => d.map((b, j) => (j === i ? { ...b, [kunci]: nilai } : b)));
+    const ubahBaris = (i: number, kunci: keyof Baris, nilai: string) => setDetails((d) => d.map((b, j) => (j === i ? { ...b, [kunci]: nilai } : b)));
 
     const totalDebit = details.reduce((s, b) => s + (Number(b.debit) || 0), 0);
     const totalKredit = details.reduce((s, b) => s + (Number(b.kredit) || 0), 0);
@@ -50,32 +57,36 @@ export default function Page() {
 
     const simpan = () => {
         if (!nomor.trim() || !seimbang) return;
-        router.post('/akuntansi/jurnal', {
-            nomor: nomor.trim(),
-            tanggal,
-            keterangan: keterangan.trim() || null,
-            details: details.map((b) => ({
-                coa_id: Number(b.coa_id),
-                debit: Number(b.debit) || 0,
-                kredit: Number(b.kredit) || 0,
-            })),
-        }, {
-            onSuccess: () => {
-                setBukaForm(false);
-                setNomor('');
-                setKeterangan('');
-                setDetails([
-                    { coa_id: '', debit: '', kredit: '' },
-                    { coa_id: '', debit: '', kredit: '' },
-                ]);
+        router.post(
+            '/akuntansi/jurnal',
+            {
+                nomor: nomor.trim(),
+                tanggal,
+                keterangan: keterangan.trim() || null,
+                details: details.map((b) => ({
+                    coa_id: Number(b.coa_id),
+                    debit: Number(b.debit) || 0,
+                    kredit: Number(b.kredit) || 0,
+                })),
             },
-        });
+            {
+                onSuccess: () => {
+                    setBukaForm(false);
+                    setNomor('');
+                    setKeterangan('');
+                    setDetails([
+                        { coa_id: '', debit: '', kredit: '' },
+                        { coa_id: '', debit: '', kredit: '' },
+                    ]);
+                },
+            },
+        );
     };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Jurnal Umum" />
-            <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
+            <div className="min-0 flex h-full flex-1 flex-col gap-4 p-4">
                 {flash?.success && (
                     <Card className="border-emerald-500/30 bg-emerald-500/10">
                         <CardContent className="p-3 text-sm text-emerald-600 dark:text-emerald-400">{flash.success}</CardContent>
@@ -90,8 +101,8 @@ export default function Page() {
                     <CardHeader>
                         <CardTitle>Jurnal Umum (COA)</CardTitle>
                         <CardDescription>
-                            Akuntansi klinik sederhana: jurnal debit/kredit harus seimbang, lalu diposting.
-                            Banyak {coas?.length ?? 0} akun COA terdaftar.
+                            Akuntansi klinik sederhana: jurnal debit/kredit harus seimbang, lalu diposting. Banyak {coas?.length ?? 0} akun COA
+                            terdaftar.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -113,7 +124,12 @@ export default function Page() {
                                     </div>
                                     <div className="flex flex-col gap-1">
                                         <Label htmlFor="jurnal-keterangan">Keterangan</Label>
-                                        <Input id="jurnal-keterangan" value={keterangan} onChange={(e) => setKeterangan(e.target.value)} className="w-64" />
+                                        <Input
+                                            id="jurnal-keterangan"
+                                            value={keterangan}
+                                            onChange={(e) => setKeterangan(e.target.value)}
+                                            className="w-64"
+                                        />
                                     </div>
                                 </div>
                                 <Table>
@@ -136,15 +152,25 @@ export default function Page() {
                                                     >
                                                         <option value="">Pilih akun</option>
                                                         {(coas ?? []).map((c) => (
-                                                            <option key={c.id} value={c.id}>{c.kode} — {c.nama}</option>
+                                                            <option key={c.id} value={c.id}>
+                                                                {c.kode} — {c.nama}
+                                                            </option>
                                                         ))}
                                                     </select>
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    <Input value={b.debit} onChange={(e) => ubahBaris(i, 'debit', e.target.value)} className="w-32 text-right" />
+                                                    <Input
+                                                        value={b.debit}
+                                                        onChange={(e) => ubahBaris(i, 'debit', e.target.value)}
+                                                        className="w-32 text-right"
+                                                    />
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    <Input value={b.kredit} onChange={(e) => ubahBaris(i, 'kredit', e.target.value)} className="w-32 text-right" />
+                                                    <Input
+                                                        value={b.kredit}
+                                                        onChange={(e) => ubahBaris(i, 'kredit', e.target.value)}
+                                                        className="w-32 text-right"
+                                                    />
                                                 </TableCell>
                                                 <TableCell>
                                                     <Button
@@ -172,7 +198,9 @@ export default function Page() {
                                         Debit {totalDebit.toLocaleString('id-ID')} — Kredit {totalKredit.toLocaleString('id-ID')}
                                         {seimbang ? ' (seimbang)' : ' (belum seimbang)'}
                                     </span>
-                                    <Button disabled={!seimbang || !nomor.trim()} onClick={simpan}>Simpan Jurnal</Button>
+                                    <Button disabled={!seimbang || !nomor.trim()} onClick={simpan}>
+                                        Simpan Jurnal
+                                    </Button>
                                 </div>
                             </div>
                         )}
@@ -188,16 +216,18 @@ export default function Page() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {baris.length ? baris.map((j) => (
-                                    <TableRow key={j.id}>
-                                        <TableCell>{j.nomor}</TableCell>
-                                        <TableCell>{j.tanggal}</TableCell>
-                                        <TableCell>{j.keterangan ?? '-'}</TableCell>
-                                        <TableCell className="text-right">{Number(j.total_debit).toLocaleString('id-ID')}</TableCell>
-                                        <TableCell className="text-right">{Number(j.total_kredit).toLocaleString('id-ID')}</TableCell>
-                                        <TableCell className="text-center">{j.diposting ? 'Diposting' : 'Draf'}</TableCell>
-                                    </TableRow>
-                                )) : (
+                                {baris.length ? (
+                                    baris.map((j) => (
+                                        <TableRow key={j.id}>
+                                            <TableCell>{j.nomor}</TableCell>
+                                            <TableCell>{j.tanggal}</TableCell>
+                                            <TableCell>{j.keterangan ?? '-'}</TableCell>
+                                            <TableCell className="text-right">{Number(j.total_debit).toLocaleString('id-ID')}</TableCell>
+                                            <TableCell className="text-right">{Number(j.total_kredit).toLocaleString('id-ID')}</TableCell>
+                                            <TableCell className="text-center">{j.diposting ? 'Diposting' : 'Draf'}</TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
                                     <TableRow>
                                         <TableCell colSpan={6} className="text-center text-muted-foreground">
                                             Belum ada jurnal.

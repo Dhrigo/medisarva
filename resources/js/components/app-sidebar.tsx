@@ -26,10 +26,10 @@ import {
     ArrowRightLeft,
     Baby,
     BarChart3,
+    BedDouble,
     BookOpen,
     Briefcase,
     Building,
-    BedDouble,
     Building2,
     Calendar,
     ChevronDown,
@@ -40,8 +40,8 @@ import {
     DollarSign,
     Droplets,
     FileText,
-    FlaskConical,
     Flag,
+    FlaskConical,
     Globe,
     GraduationCap,
     Heart,
@@ -50,25 +50,24 @@ import {
     Layers,
     Map,
     MapPin,
-    Percent,
-    Receipt,
-    Timer,
-    Wind,
     Pill as Medicine,
     Microscope,
     Monitor,
     Package,
+    Percent,
     Pill,
+    Receipt,
     Scan,
     ScanLine,
     Scissors,
-    Smile,
     Settings,
     Shield,
     ShoppingBag,
     ShoppingCart,
+    Smile,
     Stethoscope,
     Tag,
+    Timer,
     TrendingUp,
     Truck,
     User,
@@ -78,6 +77,7 @@ import {
     Users2,
     Utensils,
     Warehouse,
+    Wind,
     type LucideIcon,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -677,9 +677,24 @@ const mainNavItems: MenuItem[] = [
                 icon: Warehouse,
                 roles: ['Admin', 'Administrasi_master_data', 'Gudang_utama'],
                 children: [
-                    { title: 'Satuan Barang', href: '/datamaster/gudang/satuan-barang', icon: Tag, roles: ['Admin', 'Administrasi_master_data', 'Gudang_utama'] },
-                    { title: 'Kategori Barang', href: '/datamaster/gudang/kategori-barang', icon: Tag, roles: ['Admin', 'Administrasi_master_data', 'Gudang_utama'] },
-                    { title: 'Supplier', href: '/datamaster/gudang/supplier', icon: Truck, roles: ['Admin', 'Administrasi_master_data', 'Gudang_utama'] },
+                    {
+                        title: 'Satuan Barang',
+                        href: '/datamaster/gudang/satuan-barang',
+                        icon: Tag,
+                        roles: ['Admin', 'Administrasi_master_data', 'Gudang_utama'],
+                    },
+                    {
+                        title: 'Kategori Barang',
+                        href: '/datamaster/gudang/kategori-barang',
+                        icon: Tag,
+                        roles: ['Admin', 'Administrasi_master_data', 'Gudang_utama'],
+                    },
+                    {
+                        title: 'Supplier',
+                        href: '/datamaster/gudang/supplier',
+                        icon: Truck,
+                        roles: ['Admin', 'Administrasi_master_data', 'Gudang_utama'],
+                    },
                     {
                         title: 'Daftar Harga Jual',
                         href: '/datamaster/gudang/daftar-harga-jual',
@@ -692,7 +707,12 @@ const mainNavItems: MenuItem[] = [
                         icon: DollarSign,
                         roles: ['Admin', 'Administrasi_master_data', 'Gudang_utama'],
                     },
-                    { title: 'Daftar Barang', href: '/datamaster/gudang/daftar-barang', icon: Package, roles: ['Admin', 'Administrasi_master_data', 'Gudang_utama'] },
+                    {
+                        title: 'Daftar Barang',
+                        href: '/datamaster/gudang/daftar-barang',
+                        icon: Package,
+                        roles: ['Admin', 'Administrasi_master_data', 'Gudang_utama'],
+                    },
                 ],
             },
             {
@@ -766,11 +786,26 @@ const mainNavItems: MenuItem[] = [
                 icon: DollarSign,
                 roles: ['Admin', 'Administrasi_master_data'],
                 children: [
-                    { title: 'Tarif Tindakan', href: '/datamaster/medis/tarif/tindakan', icon: Stethoscope, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'Tarif Administrasi', href: '/datamaster/medis/tarif/administrasi', icon: Receipt, roles: ['Admin', 'Administrasi_master_data'] },
+                    {
+                        title: 'Tarif Tindakan',
+                        href: '/datamaster/medis/tarif/tindakan',
+                        icon: Stethoscope,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
+                    {
+                        title: 'Tarif Administrasi',
+                        href: '/datamaster/medis/tarif/administrasi',
+                        icon: Receipt,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
                     { title: 'Tarif Ruang', href: '/datamaster/medis/tarif/ruang', icon: Building, roles: ['Admin', 'Administrasi_master_data'] },
                     { title: 'Tarif Oksigen', href: '/datamaster/medis/tarif/o2', icon: Wind, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'Margin Farmasi kelas', href: '/datamaster/medis/tarif/farmasi', icon: Pill, roles: ['Admin', 'Administrasi_master_data'] },
+                    {
+                        title: 'Margin Farmasi kelas',
+                        href: '/datamaster/medis/tarif/farmasi',
+                        icon: Pill,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
                 ],
             },
             {
@@ -780,10 +815,30 @@ const mainNavItems: MenuItem[] = [
                 children: [
                     { title: 'Paket Layanan', href: '/datamaster/medis/paket', icon: Package, roles: ['Admin', 'Administrasi_master_data'] },
                     { title: 'Frekuensi Resep', href: '/datamaster/medis/frekuensi', icon: Timer, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'Margin Farmasi per Penjamin', href: '/datamaster/medis/margin-farmasi', icon: Percent, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'Penjamin Ruangan', href: '/datamaster/medis/penjamin-ruangan', icon: Building, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'Jenis Peserta Penjamin', href: '/datamaster/medis/jenis-peserta-penjamin', icon: Users, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'Group Laboratorium', href: '/datamaster/medis/group-lab', icon: Microscope, roles: ['Admin', 'Administrasi_master_data'] },
+                    {
+                        title: 'Margin Farmasi per Penjamin',
+                        href: '/datamaster/medis/margin-farmasi',
+                        icon: Percent,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
+                    {
+                        title: 'Penjamin Ruangan',
+                        href: '/datamaster/medis/penjamin-ruangan',
+                        icon: Building,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
+                    {
+                        title: 'Jenis Peserta Penjamin',
+                        href: '/datamaster/medis/jenis-peserta-penjamin',
+                        icon: Users,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
+                    {
+                        title: 'Group Laboratorium',
+                        href: '/datamaster/medis/group-lab',
+                        icon: Microscope,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
                 ],
             },
             {
@@ -792,15 +847,45 @@ const mainNavItems: MenuItem[] = [
                 roles: ['Admin', 'Administrasi_master_data'],
                 children: [
                     { title: 'SNOMED CT', href: '/datamaster/medis/metadata/snomed', icon: Database, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'ICD-O Morfologi', href: '/datamaster/medis/metadata/icd-o-morfologi', icon: Scan, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'ICD-O Topografi', href: '/datamaster/medis/metadata/icd-o-topografi', icon: Scan, roles: ['Admin', 'Administrasi_master_data'] },
+                    {
+                        title: 'ICD-O Morfologi',
+                        href: '/datamaster/medis/metadata/icd-o-morfologi',
+                        icon: Scan,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
+                    {
+                        title: 'ICD-O Topografi',
+                        href: '/datamaster/medis/metadata/icd-o-topografi',
+                        icon: Scan,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
                     { title: 'Negara', href: '/datamaster/medis/metadata/negara', icon: Flag, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'Tempat Lahir', href: '/datamaster/medis/metadata/tempat-lahir', icon: MapPin, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'Jenis Wilayah', href: '/datamaster/medis/metadata/jenis-wilayah', icon: Map, roles: ['Admin', 'Administrasi_master_data'] },
+                    {
+                        title: 'Tempat Lahir',
+                        href: '/datamaster/medis/metadata/tempat-lahir',
+                        icon: MapPin,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
+                    {
+                        title: 'Jenis Wilayah',
+                        href: '/datamaster/medis/metadata/jenis-wilayah',
+                        icon: Map,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
                     { title: 'PPN Penjualan', href: '/datamaster/medis/metadata/ppn', icon: Receipt, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'Rekening', href: '/datamaster/medis/metadata/rekening', icon: CreditCard, roles: ['Admin', 'Administrasi_master_data'] },
+                    {
+                        title: 'Rekening',
+                        href: '/datamaster/medis/metadata/rekening',
+                        icon: CreditCard,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
                     { title: 'PPK', href: '/datamaster/medis/metadata/ppk', icon: Building, roles: ['Admin', 'Administrasi_master_data'] },
-                    { title: 'Depo Farmasi', href: '/datamaster/medis/metadata/depo-farmasi', icon: Warehouse, roles: ['Admin', 'Administrasi_master_data'] },
+                    {
+                        title: 'Depo Farmasi',
+                        href: '/datamaster/medis/metadata/depo-farmasi',
+                        icon: Warehouse,
+                        roles: ['Admin', 'Administrasi_master_data'],
+                    },
                 ],
             },
             {
@@ -839,9 +924,7 @@ const mainNavItems: MenuItem[] = [
     {
         title: 'Keselamatan Pasien',
         roles: ['Admin', 'Perawat'],
-        children: [
-            { title: 'Audit Bundle', href: '/keamanan/audit-bundle', icon: Shield, roles: ['Admin', 'Perawat'] },
-        ],
+        children: [{ title: 'Audit Bundle', href: '/keamanan/audit-bundle', icon: Shield, roles: ['Admin', 'Perawat'] }],
     },
     {
         title: 'Manajemen Internal',
@@ -857,9 +940,7 @@ const mainNavItems: MenuItem[] = [
     {
         title: 'Integrasi (Bridging)',
         roles: ['Admin', 'Bridging'],
-        children: [
-            { title: 'Jejak Bridging', href: '/integrasi/jejak-bridging', icon: FileText, roles: ['Admin', 'Bridging'] },
-        ],
+        children: [{ title: 'Jejak Bridging', href: '/integrasi/jejak-bridging', icon: FileText, roles: ['Admin', 'Bridging'] }],
     },
 ];
 
@@ -929,8 +1010,8 @@ const filterGudangMenuBySetting = (items: MenuItem[], isGudangUtamaActive: boole
             const children = isGudangUtamaActive
                 ? item.children
                 : item.children.filter(
-                    (child) => !['/gudang/stok-barang', '/gudang/stok-inventaris', '/gudang/daftar-permintaan-barang'].includes(child.href || ''),
-                );
+                      (child) => !['/gudang/stok-barang', '/gudang/stok-inventaris', '/gudang/daftar-permintaan-barang'].includes(child.href || ''),
+                  );
             return { ...item, children };
         }
         if (item.children) {
@@ -983,7 +1064,9 @@ function CollapsibleItem({ item, url }: { item: any; url: string }) {
                             <SidebarMenuButton className="group transition-all duration-200 ease-in-out hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
                                 {item.icon && <item.icon className="h-4 w-4" />}
                                 <span className="flex-1 truncate">{item.title}</span>
-                                <ChevronDown className={`ml-auto h-4 w-4 transition-transform duration-300 ease-in-out ${isOpen ? '-rotate-90' : ''}`} />
+                                <ChevronDown
+                                    className={`ml-auto h-4 w-4 transition-transform duration-300 ease-in-out ${isOpen ? '-rotate-90' : ''}`}
+                                />
                             </SidebarMenuButton>
                         </CollapsibleTrigger>
                     </TooltipTrigger>

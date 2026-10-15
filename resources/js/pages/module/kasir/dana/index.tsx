@@ -4,16 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 interface Piutang {
@@ -76,12 +69,16 @@ function Index() {
     const tandaiTerbayar = (id: number) => router.post(`/dana/va/${id}/terbayar`, {}, { preserveScroll: true });
     const terbitVa = () => {
         if (!vaForm.pembayaran_tagihan_id || !vaForm.akun.trim()) return;
-        router.post('/dana/va/terbit', {
-            pembayaran_tagihan_id: Number(vaForm.pembayaran_tagihan_id),
-            akun: vaForm.akun.trim(),
-            bank: vaForm.bank.trim() || null,
-            berakhir_pada: vaForm.berakhir_pada || null,
-        }, { preserveScroll: true });
+        router.post(
+            '/dana/va/terbit',
+            {
+                pembayaran_tagihan_id: Number(vaForm.pembayaran_tagihan_id),
+                akun: vaForm.akun.trim(),
+                bank: vaForm.bank.trim() || null,
+                berakhir_pada: vaForm.berakhir_pada || null,
+            },
+            { preserveScroll: true },
+        );
     };
 
     return (
@@ -93,15 +90,21 @@ function Index() {
 
             <div className="grid gap-4 lg:grid-cols-2">
                 <Card>
-                    <CardHeader><CardTitle>Piutangkan sisa</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle>Piutangkan sisa</CardTitle>
+                    </CardHeader>
                     <CardContent className="grid grid-cols-2 gap-3">
                         <Label className="col-span-2">
                             Pasien
                             <Select value={piutang.pasien_id} onValueChange={(v) => setPiutang({ ...piutang, pasien_id: v })}>
-                                <SelectTrigger><SelectValue placeholder="Pilih pasien" /></SelectTrigger>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Pilih pasien" />
+                                </SelectTrigger>
                                 <SelectContent>
                                     {pasiens.map((p) => (
-                                        <SelectItem key={p.id} value={String(p.id)}>{p.no_rm} — {p.nama}</SelectItem>
+                                        <SelectItem key={p.id} value={String(p.id)}>
+                                            {p.no_rm} — {p.nama}
+                                        </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -114,20 +117,30 @@ function Index() {
                             Keterangan
                             <Input value={piutang.keterangan} onChange={(e) => setPiutang({ ...piutang, keterangan: e.target.value })} />
                         </Label>
-                        <div className="col-span-2"><Button onClick={kirimPiutang} disabled={piutang.pasien_id === '' || piutang.total === ''}>Buat piutang</Button></div>
+                        <div className="col-span-2">
+                            <Button onClick={kirimPiutang} disabled={piutang.pasien_id === '' || piutang.total === ''}>
+                                Buat piutang
+                            </Button>
+                        </div>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader><CardTitle>Deposit pasien</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle>Deposit pasien</CardTitle>
+                    </CardHeader>
                     <CardContent className="grid grid-cols-2 gap-3">
                         <Label className="col-span-2">
                             Pasien
                             <Select value={depositForm.pasien_id} onValueChange={(v) => setDepositForm({ ...depositForm, pasien_id: v })}>
-                                <SelectTrigger><SelectValue placeholder="Pilih pasien" /></SelectTrigger>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Pilih pasien" />
+                                </SelectTrigger>
                                 <SelectContent>
                                     {pasiens.map((p) => (
-                                        <SelectItem key={p.id} value={String(p.id)}>{p.no_rm} — {p.nama}</SelectItem>
+                                        <SelectItem key={p.id} value={String(p.id)}>
+                                            {p.no_rm} — {p.nama}
+                                        </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -135,7 +148,9 @@ function Index() {
                         <Label>
                             Jenis
                             <Select value={depositJenis} onValueChange={(v) => setDepositJenis(v as 'setor' | 'tarik')}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="setor">Setor</SelectItem>
                                     <SelectItem value="tarik">Tarik</SelectItem>
@@ -144,15 +159,26 @@ function Index() {
                         </Label>
                         <Label>
                             Nominal
-                            <Input type="number" min="1" value={depositForm.nominal} onChange={(e) => setDepositForm({ ...depositForm, nominal: e.target.value })} />
+                            <Input
+                                type="number"
+                                min="1"
+                                value={depositForm.nominal}
+                                onChange={(e) => setDepositForm({ ...depositForm, nominal: e.target.value })}
+                            />
                         </Label>
-                        <div className="col-span-2"><Button onClick={kirimDeposit} disabled={depositForm.pasien_id === '' || depositForm.nominal === ''}>Catat</Button></div>
+                        <div className="col-span-2">
+                            <Button onClick={kirimDeposit} disabled={depositForm.pasien_id === '' || depositForm.nominal === ''}>
+                                Catat
+                            </Button>
+                        </div>
                     </CardContent>
                 </Card>
             </div>
 
             <Card>
-                <CardHeader><CardTitle>Piutang</CardTitle></CardHeader>
+                <CardHeader>
+                    <CardTitle>Piutang</CardTitle>
+                </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
@@ -173,7 +199,9 @@ function Index() {
                                         <TableCell className="font-mono">{p.nomor}</TableCell>
                                         <TableCell>{p.pasien?.nama}</TableCell>
                                         <TableCell>{uang(sisa)}</TableCell>
-                                        <TableCell><Badge variant={p.status === 'terbuka' ? 'default' : 'outline'}>{p.status}</Badge></TableCell>
+                                        <TableCell>
+                                            <Badge variant={p.status === 'terbuka' ? 'default' : 'outline'}>{p.status}</Badge>
+                                        </TableCell>
                                         <TableCell>
                                             {p.status === 'terbuka' && (
                                                 <div className="flex gap-1">
@@ -184,7 +212,9 @@ function Index() {
                                                         value={angsur[p.id] ?? ''}
                                                         onChange={(e) => setAngsur({ ...angsur, [p.id]: e.target.value })}
                                                     />
-                                                    <Button variant="outline" onClick={() => kirimAngsur(p.id)}>Cair</Button>
+                                                    <Button variant="outline" onClick={() => kirimAngsur(p.id)}>
+                                                        Cair
+                                                    </Button>
                                                 </div>
                                             )}
                                         </TableCell>
@@ -197,7 +227,9 @@ function Index() {
             </Card>
 
             <Card>
-                <CardHeader><CardTitle>Virtual account</CardTitle></CardHeader>
+                <CardHeader>
+                    <CardTitle>Virtual account</CardTitle>
+                </CardHeader>
                 <CardContent>
                     <div className="mb-3 flex flex-wrap items-end gap-2">
                         <p className="text-sm text-muted-foreground">
@@ -215,7 +247,9 @@ function Index() {
                             >
                                 <option value="">Pilih tagihan</option>
                                 {(tagihansTerkunci ?? []).map((t) => (
-                                    <option key={t.id} value={t.id}>{t.nomor} — Rp{uang(t.total)}</option>
+                                    <option key={t.id} value={t.id}>
+                                        {t.nomor} — Rp{uang(t.total)}
+                                    </option>
                                 ))}
                             </select>
                         </div>
@@ -265,15 +299,21 @@ function Index() {
                                     <TableCell className="font-mono">{v.nomor}</TableCell>
                                     <TableCell>{v.tagihan?.nomor}</TableCell>
                                     <TableCell>{uang(v.nominal)}</TableCell>
-                                    <TableCell><Badge variant={v.status === 'terbit' ? 'default' : 'outline'}>{v.status}</Badge></TableCell>
                                     <TableCell>
-                                        {v.status === 'terbit' && <Button variant="outline" onClick={() => tandaiTerbayar(v.id)}>Tandai terbayar</Button>}
+                                        <Badge variant={v.status === 'terbit' ? 'default' : 'outline'}>{v.status}</Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        {v.status === 'terbit' && (
+                                            <Button variant="outline" onClick={() => tandaiTerbayar(v.id)}>
+                                                Tandai terbayar
+                                            </Button>
+                                        )}
                                     </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
-                    { deposits.data.length > 0 && (
+                    {deposits.data.length > 0 && (
                         <div className="mt-4">
                             <p className="mb-2 text-sm font-semibold">Mutasi deposit terakhir</p>
                             <Table>
@@ -291,7 +331,9 @@ function Index() {
                                         <TableRow key={d.id}>
                                             <TableCell className="font-mono">{d.nomor}</TableCell>
                                             <TableCell>{d.pasien?.nama}</TableCell>
-                                            <TableCell><Badge variant={d.jenis === 'setor' ? 'default' : 'outline'}>{d.jenis}</Badge></TableCell>
+                                            <TableCell>
+                                                <Badge variant={d.jenis === 'setor' ? 'default' : 'outline'}>{d.jenis}</Badge>
+                                            </TableCell>
                                             <TableCell>{uang(d.nominal)}</TableCell>
                                             <TableCell>{uang(d.saldo)}</TableCell>
                                         </TableRow>
@@ -306,14 +348,11 @@ function Index() {
     );
 }
 
-
 export default function BungkusIndex(props: Record<string, unknown>): React.JSX.Element {
     const isi = Index();
     return (
-            <AppLayout>
-                <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
-                    {isi}
-                </div>
-            </AppLayout>
-        );
+        <AppLayout>
+            <div className="min-0 flex h-full flex-1 flex-col gap-4 p-4">{isi}</div>
+        </AppLayout>
+    );
 }

@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Payroll', href: '/sdm/payroll' },
@@ -75,52 +74,69 @@ export default function Page() {
     const simpan = () => {
         if (!periodeId || !userId) return;
         setSedang(true);
-        router.post('/sdm/payroll', {
-            periode_id: Number(periodeId),
-            user_id: Number(userId),
-            jumlah: Number(jumlah) || 0,
-            tunjangan: Number(tunjangan) || 0,
-            potongan: Number(potongan) || 0,
-            jabatan_id: jabatanId || null,
-            status_ptkp: statusPtkp,
-            iuran_pensiun: Number(iuranPensiun) || 0,
-            npwp,
-        }, {
-            onFinish: () => {
-                setSedang(false);
-                router.visit('/sdm/payroll', { preserveState: true });
+        router.post(
+            '/sdm/payroll',
+            {
+                periode_id: Number(periodeId),
+                user_id: Number(userId),
+                jumlah: Number(jumlah) || 0,
+                tunjangan: Number(tunjangan) || 0,
+                potongan: Number(potongan) || 0,
+                jabatan_id: jabatanId || null,
+                status_ptkp: statusPtkp,
+                iuran_pensiun: Number(iuranPensiun) || 0,
+                npwp,
             },
-        });
+            {
+                onFinish: () => {
+                    setSedang(false);
+                    router.visit('/sdm/payroll', { preserveState: true });
+                },
+            },
+        );
     };
 
-    const absen = (jenis: 'masuk' | 'keluar') => router.post('/sdm/payroll/absensi', { jenis }, {
-        preserveState: true,
-        onFinish: () => router.visit('/sdm/payroll', { preserveState: true }),
-    });
+    const absen = (jenis: 'masuk' | 'keluar') =>
+        router.post(
+            '/sdm/payroll/absensi',
+            { jenis },
+            {
+                preserveState: true,
+                onFinish: () => router.visit('/sdm/payroll', { preserveState: true }),
+            },
+        );
 
     const ajukanCuti = () => {
         if (!cutiUser || !cutiMulai || !cutiSelesai) return;
-        router.post('/sdm/payroll/cuti', {
-            user_id: Number(cutiUser),
-            mulai: cutiMulai,
-            selesai: cutiSelesai,
-            jenis: cutiJenis,
-        }, {
-            preserveState: true,
-            onFinish: () => router.visit('/sdm/payroll', { preserveState: true }),
-        });
+        router.post(
+            '/sdm/payroll/cuti',
+            {
+                user_id: Number(cutiUser),
+                mulai: cutiMulai,
+                selesai: cutiSelesai,
+                jenis: cutiJenis,
+            },
+            {
+                preserveState: true,
+                onFinish: () => router.visit('/sdm/payroll', { preserveState: true }),
+            },
+        );
     };
 
     const verifikasiCuti = (id: number, status: 'disetujui' | 'ditolak') =>
-        router.post(`/sdm/payroll/cuti/${id}/verifikasi`, { status }, {
-            preserveState: true,
-            onFinish: () => router.visit('/sdm/payroll', { preserveState: true }),
-        });
+        router.post(
+            `/sdm/payroll/cuti/${id}/verifikasi`,
+            { status },
+            {
+                preserveState: true,
+                onFinish: () => router.visit('/sdm/payroll', { preserveState: true }),
+            },
+        );
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Payroll & Absensi" />
-            <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
+            <div className="min-0 flex h-full flex-1 flex-col gap-4 p-4">
                 {flash?.success && (
                     <Card className="border-emerald-500/30 bg-emerald-500/10">
                         <CardContent className="p-3 text-sm text-emerald-600 dark:text-emerald-400">{flash.success}</CardContent>
@@ -142,8 +158,12 @@ export default function Page() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex gap-2">
-                        <Button size="sm" variant="outline" onClick={() => absen('masuk')}>Absen Masuk</Button>
-                        <Button size="sm" variant="outline" onClick={() => absen('keluar')}>Absen Keluar</Button>
+                        <Button size="sm" variant="outline" onClick={() => absen('masuk')}>
+                            Absen Masuk
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => absen('keluar')}>
+                            Absen Keluar
+                        </Button>
                     </CardContent>
                 </Card>
 
@@ -165,7 +185,9 @@ export default function Page() {
                             >
                                 <option value="">Pilih pegawai</option>
                                 {pegawais.map((p) => (
-                                    <option key={p.id} value={p.id}>{p.name}</option>
+                                    <option key={p.id} value={p.id}>
+                                        {p.name}
+                                    </option>
                                 ))}
                             </select>
                         </div>
@@ -180,10 +202,16 @@ export default function Page() {
                         </div>
                         <Button
                             disabled={!rekonsiliasiUser}
-                            onClick={() => router.post('/sdm/payroll/rekonsiliasi', {
-                                user_id: Number(rekonsiliasiUser),
-                                tahun: Number(rekonsiliasiTahun),
-                            }, { preserveState: true })}
+                            onClick={() =>
+                                router.post(
+                                    '/sdm/payroll/rekonsiliasi',
+                                    {
+                                        user_id: Number(rekonsiliasiUser),
+                                        tahun: Number(rekonsiliasiTahun),
+                                    },
+                                    { preserveState: true },
+                                )
+                            }
                         >
                             Hitung
                         </Button>
@@ -193,9 +221,7 @@ export default function Page() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Payroll Gaji</CardTitle>
-                        <CardDescription>
-                            Daftar penggajian per periode; akses dari posker `Manajemen/Sdm`.
-                        </CardDescription>
+                        <CardDescription>Daftar penggajian per periode; akses dari posker `Manajemen/Sdm`.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="mb-3">
@@ -215,7 +241,9 @@ export default function Page() {
                                     >
                                         <option value="">Pilih periode</option>
                                         {periodes.map((p) => (
-                                            <option key={p.id} value={p.id}>{p.periode}</option>
+                                            <option key={p.id} value={p.id}>
+                                                {p.periode}
+                                            </option>
                                         ))}
                                     </select>
                                 </div>
@@ -229,7 +257,9 @@ export default function Page() {
                                     >
                                         <option value="">Pilih pegawai</option>
                                         {pegawais.map((p) => (
-                                            <option key={p.id} value={p.id}>{p.name}</option>
+                                            <option key={p.id} value={p.id}>
+                                                {p.name}
+                                            </option>
                                         ))}
                                     </select>
                                 </div>
@@ -243,7 +273,9 @@ export default function Page() {
                                     >
                                         <option value="">Tanpa jabatan</option>
                                         {jabatans.map((j) => (
-                                            <option key={j.id} value={j.id}>{j.nama}</option>
+                                            <option key={j.id} value={j.id}>
+                                                {j.nama}
+                                            </option>
                                         ))}
                                     </select>
                                 </div>
@@ -268,7 +300,9 @@ export default function Page() {
                                         className="h-9 rounded-md border border-input bg-background px-2 text-sm"
                                     >
                                         {['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3'].map((s) => (
-                                            <option key={s} value={s}>{s}</option>
+                                            <option key={s} value={s}>
+                                                {s}
+                                            </option>
                                         ))}
                                     </select>
                                 </div>
@@ -360,7 +394,9 @@ export default function Page() {
                                 >
                                     <option value="">Pilih pegawai</option>
                                     {pegawais.map((p) => (
-                                        <option key={p.id} value={p.id}>{p.name}</option>
+                                        <option key={p.id} value={p.id}>
+                                            {p.name}
+                                        </option>
                                     ))}
                                 </select>
                             </div>
@@ -390,29 +426,31 @@ export default function Page() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {cutis.length ? cutis.map((c) => (
-                                    <TableRow key={c.id}>
-                                        <TableCell>{c.user?.name ?? '-'}</TableCell>
-                                        <TableCell>{c.mulai}</TableCell>
-                                        <TableCell>{c.selesai}</TableCell>
-                                        <TableCell>{c.jenis}</TableCell>
-                                        <TableCell className="text-center">
-                                            <Badge variant="outline">{c.status}</Badge>
-                                        </TableCell>
-                                        <TableCell className="flex justify-end gap-1">
-                                            {c.status === 'menunggu' && (
-                                                <>
-                                                    <Button size="sm" variant="outline" onClick={() => verifikasiCuti(c.id, 'disetujui')}>
-                                                        Setujui
-                                                    </Button>
-                                                    <Button size="sm" variant="outline" onClick={() => verifikasiCuti(c.id, 'ditolak')}>
-                                                        Tolak
-                                                    </Button>
-                                                </>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                )) : (
+                                {cutis.length ? (
+                                    cutis.map((c) => (
+                                        <TableRow key={c.id}>
+                                            <TableCell>{c.user?.name ?? '-'}</TableCell>
+                                            <TableCell>{c.mulai}</TableCell>
+                                            <TableCell>{c.selesai}</TableCell>
+                                            <TableCell>{c.jenis}</TableCell>
+                                            <TableCell className="text-center">
+                                                <Badge variant="outline">{c.status}</Badge>
+                                            </TableCell>
+                                            <TableCell className="flex justify-end gap-1">
+                                                {c.status === 'menunggu' && (
+                                                    <>
+                                                        <Button size="sm" variant="outline" onClick={() => verifikasiCuti(c.id, 'disetujui')}>
+                                                            Setujui
+                                                        </Button>
+                                                        <Button size="sm" variant="outline" onClick={() => verifikasiCuti(c.id, 'ditolak')}>
+                                                            Tolak
+                                                        </Button>
+                                                    </>
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
                                     <TableRow>
                                         <TableCell colSpan={6} className="text-center text-muted-foreground">
                                             Belum ada pengajuan cuti.

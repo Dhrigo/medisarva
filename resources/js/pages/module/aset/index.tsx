@@ -1,16 +1,26 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 type PageProps = {
     daftar?: {
-        data: { id: number; nomor: string; nama: string; kategori: string; harga_beli: number; umur_tahun: number | null; dipakai: boolean; lokasi?: string | null; kondisi?: string | null }[];
+        data: {
+            id: number;
+            nomor: string;
+            nama: string;
+            kategori: string;
+            harga_beli: number;
+            umur_tahun: number | null;
+            dipakai: boolean;
+            lokasi?: string | null;
+            kondisi?: string | null;
+        }[];
         links?: { url: string | null; label: string; active: boolean }[];
     };
     asetsPindah?: { id: number; lokasi_baru: string; tanggal: string; aset?: { nomor: string; nama: string } }[];
@@ -49,14 +59,18 @@ export default function Page() {
 
     const simpan = () => {
         if (!nomor.trim() || !nama.trim() || !kategori.trim()) return;
-        router.post('/aset', {
-            nomor: nomor.trim(),
-            nama: nama.trim(),
-            kategori: kategori.trim(),
-            harga_beli: Number(harga) || 0,
-            lokasi: lokasi.trim() || null,
-            kondisi,
-        }, segarkan);
+        router.post(
+            '/aset',
+            {
+                nomor: nomor.trim(),
+                nama: nama.trim(),
+                kategori: kategori.trim(),
+                harga_beli: Number(harga) || 0,
+                lokasi: lokasi.trim() || null,
+                kondisi,
+            },
+            segarkan,
+        );
     };
 
     const pindah = () => {
@@ -66,17 +80,21 @@ export default function Page() {
 
     const opname = () => {
         if (!opnameAset) return;
-        router.post(`/aset/${opnameAset}/opname`, {
-            fisik_ada: fisikAda,
-            kondisi: opnameKondisi,
-            petugas: petugas.trim() || null,
-        }, segarkan);
+        router.post(
+            `/aset/${opnameAset}/opname`,
+            {
+                fisik_ada: fisikAda,
+                kondisi: opnameKondisi,
+                petugas: petugas.trim() || null,
+            },
+            segarkan,
+        );
     };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Aset Klinik" />
-            <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
+            <div className="min-0 flex h-full flex-1 flex-col gap-4 p-4">
                 {flash?.success && (
                     <Card className="border-emerald-500/30 bg-emerald-500/10">
                         <CardContent className="p-3 text-sm text-emerald-600 dark:text-emerald-400">{flash.success}</CardContent>
@@ -132,7 +150,9 @@ export default function Page() {
                                         className="h-9 rounded-md border border-input bg-background px-2 text-sm"
                                     >
                                         {KONDISI.map((k) => (
-                                            <option key={k} value={k}>{k}</option>
+                                            <option key={k} value={k}>
+                                                {k}
+                                            </option>
                                         ))}
                                     </select>
                                 </div>
@@ -152,17 +172,19 @@ export default function Page() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {baris.length ? baris.map((a) => (
-                                    <TableRow key={a.id}>
-                                        <TableCell>{a.nomor}</TableCell>
-                                        <TableCell>{a.nama}</TableCell>
-                                        <TableCell>{a.kategori}</TableCell>
-                                        <TableCell>{a.lokasi ?? '-'}</TableCell>
-                                        <TableCell>{a.kondisi ?? 'baik'}</TableCell>
-                                        <TableCell className="text-right">{Number(a.harga_beli).toLocaleString('id-ID')}</TableCell>
-                                        <TableCell className="text-center">{a.umur_tahun ?? '-'}</TableCell>
-                                    </TableRow>
-                                )) : (
+                                {baris.length ? (
+                                    baris.map((a) => (
+                                        <TableRow key={a.id}>
+                                            <TableCell>{a.nomor}</TableCell>
+                                            <TableCell>{a.nama}</TableCell>
+                                            <TableCell>{a.kategori}</TableCell>
+                                            <TableCell>{a.lokasi ?? '-'}</TableCell>
+                                            <TableCell>{a.kondisi ?? 'baik'}</TableCell>
+                                            <TableCell className="text-right">{Number(a.harga_beli).toLocaleString('id-ID')}</TableCell>
+                                            <TableCell className="text-center">{a.umur_tahun ?? '-'}</TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
                                     <TableRow>
                                         <TableCell colSpan={7} className="text-center text-muted-foreground">
                                             Belum ada aset terdaftar.
@@ -189,7 +211,9 @@ export default function Page() {
                             >
                                 <option value="">Pilih aset</option>
                                 {baris.map((a) => (
-                                    <option key={a.id} value={a.id}>{a.nomor} — {a.nama}</option>
+                                    <option key={a.id} value={a.id}>
+                                        {a.nomor} — {a.nama}
+                                    </option>
                                 ))}
                             </select>
                         </div>
@@ -197,7 +221,9 @@ export default function Page() {
                             <Label htmlFor="pindah-lokasi">Lokasi baru</Label>
                             <Input id="pindah-lokasi" value={lokasiBaru} onChange={(e) => setLokasiBaru(e.target.value)} className="w-48" />
                         </div>
-                        <Button disabled={!pindahAset} onClick={pindah}>Pindahkan</Button>
+                        <Button disabled={!pindahAset} onClick={pindah}>
+                            Pindahkan
+                        </Button>
                     </CardContent>
                 </Card>
                 <Card>
@@ -216,7 +242,9 @@ export default function Page() {
                             >
                                 <option value="">Pilih aset</option>
                                 {baris.map((a) => (
-                                    <option key={a.id} value={a.id}>{a.nomor} — {a.nama}</option>
+                                    <option key={a.id} value={a.id}>
+                                        {a.nomor} — {a.nama}
+                                    </option>
                                 ))}
                             </select>
                         </div>
@@ -233,7 +261,9 @@ export default function Page() {
                                 className="h-9 rounded-md border border-input bg-background px-2 text-sm"
                             >
                                 {KONDISI.map((k) => (
-                                    <option key={k} value={k}>{k}</option>
+                                    <option key={k} value={k}>
+                                        {k}
+                                    </option>
                                 ))}
                             </select>
                         </div>
@@ -241,15 +271,15 @@ export default function Page() {
                             <Label htmlFor="opname-petugas">Petugas</Label>
                             <Input id="opname-petugas" value={petugas} onChange={(e) => setPetugas(e.target.value)} className="w-40" />
                         </div>
-                        <Button disabled={!opnameAset} onClick={opname}>Catat Opname</Button>
+                        <Button disabled={!opnameAset} onClick={opname}>
+                            Catat Opname
+                        </Button>
                     </CardContent>
                 </Card>
                 <Card>
                     <CardHeader>
                         <CardTitle>Opname Fisik Terakhir</CardTitle>
-                        <CardDescription>
-                            Hasil pencocokan fisik aset{opnames?.length ? ` — ${opnames.length} terakhir` : ''}.
-                        </CardDescription>
+                        <CardDescription>Hasil pencocokan fisik aset{opnames?.length ? ` — ${opnames.length} terakhir` : ''}.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Table>
@@ -263,15 +293,17 @@ export default function Page() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {opnames?.length ? opnames.map((o) => (
-                                    <TableRow key={o.id}>
-                                        <TableCell>{o.aset ? `${o.aset.nomor} — ${o.aset.nama}` : '-'}</TableCell>
-                                        <TableCell>{o.tanggal}</TableCell>
-                                        <TableCell className="text-center">{o.fisik_ada ? 'Ya' : 'Tidak'}</TableCell>
-                                        <TableCell>{o.kondisi}</TableCell>
-                                        <TableCell>{o.petugas ?? '-'}</TableCell>
-                                    </TableRow>
-                                )) : (
+                                {opnames?.length ? (
+                                    opnames.map((o) => (
+                                        <TableRow key={o.id}>
+                                            <TableCell>{o.aset ? `${o.aset.nomor} — ${o.aset.nama}` : '-'}</TableCell>
+                                            <TableCell>{o.tanggal}</TableCell>
+                                            <TableCell className="text-center">{o.fisik_ada ? 'Ya' : 'Tidak'}</TableCell>
+                                            <TableCell>{o.kondisi}</TableCell>
+                                            <TableCell>{o.petugas ?? '-'}</TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
                                     <TableRow>
                                         <TableCell colSpan={5} className="text-center text-muted-foreground">
                                             Belum ada opname tercatat.

@@ -1,18 +1,25 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 type PageProps = {
     menus?: { id: number; nama: string; hari: string; jenis: string; harga: number }[];
     daftar?: {
-        data: { id: number; pasien: string | null; tanggal: string; menu?: { nama: string; hari: string } | null; label: string | null; jumlah: number }[];
+        data: {
+            id: number;
+            pasien: string | null;
+            tanggal: string;
+            menu?: { nama: string; hari: string } | null;
+            label: string | null;
+            jumlah: number;
+        }[];
         links?: { url: string | null; label: string; active: boolean }[];
     };
 } & Record<string, unknown>;
@@ -34,32 +41,34 @@ export default function Page() {
     const [label, setLabel] = useState('');
 
     const pesan = () => {
-        router.post('/gizi', {
-            pasien: pasien.trim() || null,
-            menu_id: menuId ? Number(menuId) : null,
-            jumlah: Number(jumlah) || 1,
-            tanggal,
-            label: label.trim() || null,
-        }, {
-            onSuccess: () => {
-                setBukaForm(false);
-                setPasien('');
-                setLabel('');
-                setJumlah('1');
+        router.post(
+            '/gizi',
+            {
+                pasien: pasien.trim() || null,
+                menu_id: menuId ? Number(menuId) : null,
+                jumlah: Number(jumlah) || 1,
+                tanggal,
+                label: label.trim() || null,
             },
-        });
+            {
+                onSuccess: () => {
+                    setBukaForm(false);
+                    setPasien('');
+                    setLabel('');
+                    setJumlah('1');
+                },
+            },
+        );
     };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Gizi Pasien" />
-            <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
+            <div className="min-0 flex h-full flex-1 flex-col gap-4 p-4">
                 <Card>
                     <CardHeader>
                         <CardTitle>Menu Makanan Klinik</CardTitle>
-                        <CardDescription>
-                            Master menu per hari (senin-minggu) — dipakai ketika pasien dipesan makanan.
-                        </CardDescription>
+                        <CardDescription>Master menu per hari (senin-minggu) — dipakai ketika pasien dipesan makanan.</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-wrap gap-1">
                         {(menus ?? []).length ? (
@@ -100,7 +109,9 @@ export default function Page() {
                                     >
                                         <option value="">Tanpa menu</option>
                                         {(menus ?? []).map((m) => (
-                                            <option key={m.id} value={m.id}>{m.hari} · {m.nama}</option>
+                                            <option key={m.id} value={m.id}>
+                                                {m.hari} · {m.nama}
+                                            </option>
                                         ))}
                                     </select>
                                 </div>
@@ -130,15 +141,17 @@ export default function Page() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {baris.length ? baris.map((p) => (
-                                    <TableRow key={p.id}>
-                                        <TableCell>{p.pasien ?? '-'}</TableCell>
-                                        <TableCell>{p.menu?.nama ?? '-'}</TableCell>
-                                        <TableCell>{p.label ?? '-'}</TableCell>
-                                        <TableCell className="text-center">{p.jumlah}</TableCell>
-                                        <TableCell>{p.tanggal}</TableCell>
-                                    </TableRow>
-                                )) : (
+                                {baris.length ? (
+                                    baris.map((p) => (
+                                        <TableRow key={p.id}>
+                                            <TableCell>{p.pasien ?? '-'}</TableCell>
+                                            <TableCell>{p.menu?.nama ?? '-'}</TableCell>
+                                            <TableCell>{p.label ?? '-'}</TableCell>
+                                            <TableCell className="text-center">{p.jumlah}</TableCell>
+                                            <TableCell>{p.tanggal}</TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
                                     <TableRow>
                                         <TableCell colSpan={5} className="text-center text-muted-foreground">
                                             Belum ada pesanan hari ini.

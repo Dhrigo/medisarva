@@ -278,7 +278,6 @@ export default function LaravoltIndonesiaExample({
                 const searchKey = norm(normalizedRegencyValue || selectedRegency);
                 const regency = availableRegencies.find((r) => norm(r.code) === searchKey || norm(r.id) === searchKey);
 
-
                 setLoading(true);
                 if (regency) {
                     try {
