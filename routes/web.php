@@ -153,6 +153,7 @@ Route::middleware(['auth'])->prefix('sdm')->as('sdm.')->group(function () {
     Route::post('/payroll/absensi', [Payroll_Controller::class, 'absensi'])->name('payroll.absensi');
     Route::post('/payroll/{periode}/tutup', [Payroll_Controller::class, 'tutup'])->name('payroll.tutup');
     Route::post('/payroll/cuti', [Payroll_Controller::class, 'cutiStore'])->name('payroll.cuti');
+    Route::post('/payroll/cuti/{cuti}/verifikasi', [Payroll_Controller::class, 'cutiVerifikasi'])->name('payroll.cuti.verifikasi');
     Route::post('/payroll/rekonsiliasi', [Payroll_Controller::class, 'rekonsiliasi'])->name('payroll.rekonsiliasi');
 
     // Dokter

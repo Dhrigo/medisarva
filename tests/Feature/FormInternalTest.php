@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Module\Aset\Aset;
 use App\Models\Module\Master\Data\Manajemen\Posker;
+use App\Models\Module\Payroll\Cuti;
 use App\Models\Module\Payroll\Periode;
 use App\Models\Module\SDM\Staff;
 use App\Models\User;
@@ -129,5 +130,53 @@ final class FormInternalTest extends TestCase
             'aset_id' => $aset->id,
             'kondisi' => 'rusak_ringan',
         ]);
+    }
+
+    public function test_absensi_masuk_keluar_lewat_http(): void
+    {
+        $pengguna = $this->buatPengguna(['sdm.view', 'sdm.payroll']);
+
+        $this->actingAs($pengguna)
+            ->post('/sdm/payroll/absensi', ['jenis' => 'masuk', 'waktu' => '08:00'])
+            ->assertRedirect();
+
+        $this->actingAs($pengguna)
+            ->post('/sdm/payroll/absensi', ['jenis' => 'keluar', 'waktu' => '17:00'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('absensis', [
+            'user_id' => $pengguna->id,
+            'jam_masuk' => '08:00:00',
+            'jam_keluar' => '17:00:00',
+        ]);
+    }
+
+    public function test_cuti_ajukan_lalu_disetujui_dan_ganda_ditolak(): void
+    {
+        $pengguna = $this->buatPengguna(['sdm.view', 'sdm.payroll']);
+
+        $this->actingAs($pengguna)
+            ->post('/sdm/payroll/cuti', [
+                'user_id' => $pengguna->id,
+                'mulai' => '2026-11-03',
+                'selesai' => '2026-11-05',
+                'jenis' => 'tahunan',
+            ])
+            ->assertRedirect();
+
+        $cuti = Cuti::query()->where('user_id', $pengguna->id)->firstOrFail();
+        $this->assertSame('menunggu', $cuti->status);
+
+        $this->actingAs($pengguna)
+            ->post("/sdm/payroll/cuti/{$cuti->id}/verifikasi", ['status' => 'disetujui'])
+            ->assertRedirect();
+
+        $this->assertSame('disetujui', $cuti->refresh()->status);
+
+        $this->actingAs($pengguna)
+            ->post("/sdm/payroll/cuti/{$cuti->id}/verifikasi", ['status' => 'ditolak'])
+            ->assertRedirect();
+
+        $this->assertSame('disetujui', $cuti->refresh()->status);
     }
 }

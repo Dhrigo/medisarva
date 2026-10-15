@@ -3,6 +3,7 @@
 namespace App\Services\Payroll;
 
 use App\Models\Module\Payroll\Absensi;
+use App\Models\Module\Payroll\Cuti;
 use App\Models\Module\Payroll\PegajianGaji;
 use App\Models\Module\Payroll\Periode;
 use App\Models\User;
@@ -75,6 +76,25 @@ final class LayananPayroll
     public function tutup(Periode $periode): void
     {
         $periode->update(['harga_lock' => true]);
+    }
+
+    /**
+     * Verifikasi pengajuan cuti; hanya yang masih menunggu yang bisa
+     * disetujui atau ditolak.
+     */
+    public function verifikasiCuti(Cuti $cuti, string $status): Cuti
+    {
+        if (! in_array($status, ['disetujui', 'ditolak'], true)) {
+            throw new RuntimeException("Status cuti {$status} tidak dikenal.");
+        }
+
+        if ($cuti->status !== 'menunggu') {
+            throw new RuntimeException('Cuti sudah diverifikasi.');
+        }
+
+        $cuti->forceFill(['status' => $status])->save();
+
+        return $cuti->refresh();
     }
 
     /**

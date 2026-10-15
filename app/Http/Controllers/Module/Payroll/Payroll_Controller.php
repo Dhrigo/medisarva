@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Module\Payroll;
 
 use App\Http\Controllers\Controller;
+use App\Models\Module\Payroll\Absensi;
 use App\Models\Module\Payroll\Cuti;
 use App\Models\Module\Payroll\JabatanSdm;
 use App\Models\Module\Payroll\PegajianGaji;
@@ -37,6 +38,15 @@ class Payroll_Controller extends Controller
             'periodes' => Periode::query()->orderByDesc('periode')->get(['id', 'periode']),
             'jabatans' => JabatanSdm::query()->orderBy('nama')->get(['id', 'nama']),
             'pegawais' => User::query()->orderBy('name')->get(['id', 'name']),
+            'absensiHariIni' => Absensi::query()
+                ->where('user_id', auth()->id())
+                ->where('tanggal', today())
+                ->first(['id', 'jam_masuk', 'jam_keluar', 'status']),
+            'cutis' => Cuti::query()
+                ->with('user:id,name')
+                ->latest('id')
+                ->limit(25)
+                ->get(['id', 'user_id', 'mulai', 'selesai', 'jenis', 'status']),
         ]);
     }
 
@@ -154,5 +164,25 @@ class Payroll_Controller extends Controller
         Cuti::create($data);
 
         return redirect()->back();
+    }
+
+    /**
+     * Setujui atau tolak pengajuan cuti yang masih menunggu.
+     */
+    public function cutiVerifikasi(Request $request, Cuti $cuti): RedirectResponse
+    {
+        Gate::authorize('sdm.payroll');
+
+        $data = $request->validate([
+            'status' => ['required', 'in:disetujui,ditolak'],
+        ]);
+
+        try {
+            $this->layanan->verifikasiCuti($cuti, $data['status']);
+        } catch (RuntimeException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', "Cuti {$data['status']}.");
     }
 }
