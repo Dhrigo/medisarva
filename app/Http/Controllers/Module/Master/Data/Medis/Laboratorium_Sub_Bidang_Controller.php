@@ -3,24 +3,11 @@
 namespace App\Http\Controllers\Module\Master\Data\Medis;
 
 use App\Http\Controllers\Controller;
-use App\Models\Module\Master\Data\Medis\Laboratorium_Bidang;
 use App\Models\Module\Master\Data\Medis\Laboratorium_Sub_Bidang;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 
 class Laboratorium_Sub_Bidang_Controller extends Controller
 {
-    public function index()
-    {
-        $laboratorium_sub_bidangs = Laboratorium_Sub_Bidang::with('laboratorium_bidang')->get();
-        $laboratorium_bidangs = Laboratorium_Bidang::all();
-
-        return Inertia::render('module/master/medis/laboratorium-sub-bidang/index', [
-            'laboratorium_sub_bidangs' => $laboratorium_sub_bidangs,
-            'laboratorium_bidangs' => $laboratorium_bidangs,
-        ]);
-    }
-
     public function store(Request $request)
     {
         $request->validate([

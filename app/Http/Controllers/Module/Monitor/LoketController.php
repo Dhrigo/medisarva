@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Module\Monitor;
 use App\Http\Controllers\Controller;
 use App\Models\Module\Master\Data\Medis\Poli;
 use App\Models\Module\Master\Data\Umum\MonitorLoket;
+use App\Models\Module\SDM\Dokter;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -21,25 +22,12 @@ class LoketController extends Controller
             ->get();
 
         $polis = Poli::orderBy('nama')->get();
-        $dokters = \App\Models\Module\SDM\Dokter::orderBy('nama')->get();
+        $dokters = Dokter::orderBy('nama')->get();
 
         return Inertia::render('module/monitor/loket/index', [
             'lokets' => $lokets,
             'polis' => $polis,
             'dokters' => $dokters,
-        ]);
-    }
-
-    // ... (create method remains similar, just removed for brevity in replacement if unchanged, but I'll check it)
-    public function create()
-    {
-        $polis = Poli::orderBy('nama')->get();
-        $dokters = \App\Models\Module\SDM\Dokter::orderBy('nama')->get();
-
-        return Inertia::render('module/monitor/loket/form', [
-            'polis' => $polis,
-            'dokters' => $dokters,
-            'loket' => null,
         ]);
     }
 
@@ -69,18 +57,6 @@ class LoketController extends Controller
 
         return redirect()->route('loket.index')
             ->with('success', 'Loket berhasil ditambahkan');
-    }
-
-    public function edit(MonitorLoket $loket)
-    {
-        $polis = Poli::orderBy('nama')->get();
-        $dokters = \App\Models\Module\SDM\Dokter::orderBy('nama')->get();
-
-        return Inertia::render('module/monitor/loket/form', [
-            'polis' => $polis,
-            'dokters' => $dokters,
-            'loket' => $loket->load(['polis', 'dokter']),
-        ]);
     }
 
     public function update(Request $request, MonitorLoket $loket)

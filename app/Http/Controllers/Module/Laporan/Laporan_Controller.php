@@ -10,6 +10,7 @@ use App\Exports\Pelayanan\DokterExport;
 use App\Exports\Pelayanan\PendaftaranExport;
 use App\Exports\Pelayanan\PerawatExport;
 use App\Exports\Pelayanan\TopIcd10Export;
+use App\Exports\PembelianExport;
 use App\Exports\StokPenyesuaianExport;
 use App\Http\Controllers\Controller;
 use App\Models\Module\Apotek\Apotek;
@@ -1027,17 +1028,6 @@ class Laporan_Controller extends Controller
         return Excel::download(new StokPenyesuaianExport($payload), $filename);
     }
 
-    public function stok_opname()
-    {
-        $title = 'Laporan Stok Opname';
-        $data = collect();
-
-        return Inertia::render('module/laporan/stok_opname/index', [
-            'title' => $title,
-            'data' => $data,
-        ]);
-    }
-
     public function apotek(Request $request)
     {
         $title = 'Data Lunas Apotek';
@@ -1116,7 +1106,7 @@ class Laporan_Controller extends Controller
         $tanggal_awal = $request->input('tanggal_awal', '');
         $tanggal_akhir = $request->input('tanggal_akhir', '');
         $filter_poli = $request->input('filter_poli', '');
-        
+
         // Optimasi: Query ulang data ke database agar export lebih stabil (tidak tergantung data dari frontend)
         $query = Apotek::with('detail_obat');
         if ($tanggal_awal) {
@@ -1128,48 +1118,49 @@ class Laporan_Controller extends Controller
         if ($filter_poli) {
             $query->where('poli', $filter_poli);
         }
-        
+
         $apoteks = $query->get();
-        
+
         $headers = ['No', 'Kode Faktur', 'No RM', 'No Rawat', 'Nama', 'Nama Obat/Alkes', 'Harga', 'Qty', 'Total', 'Poli', 'Dokter', 'Penjamin', 'Tanggal', 'Jam', 'Petugas'];
-        
+
         $rows = [];
         $no = 1;
         foreach ($apoteks as $a) {
             $tanggal = $a->tanggal ?? '-';
             $jam = $a->created_at ? $a->created_at->format('H:i') : '-';
-            
+
             $details = $a->detail_obat ?? [];
             if (empty($details)) {
                 $rows[] = [
                     $no++, $a->kode_faktur, $a->no_rm, $a->no_rawat, $a->nama,
                     '-', 0, 0, 0,
-                    $a->poli, $a->dokter, $a->penjamin, $tanggal, $jam, '-'
+                    $a->poli, $a->dokter, $a->penjamin, $tanggal, $jam, '-',
                 ];
             } else {
                 foreach ($details as $d) {
                     $rows[] = [
-                        $no++, 
-                        $a->kode_faktur, 
-                        $a->no_rm, 
-                        $a->no_rawat, 
+                        $no++,
+                        $a->kode_faktur,
+                        $a->no_rm,
+                        $a->no_rawat,
                         $a->nama,
                         $d->nama_obat_alkes ?? '-',
-                        (float)($d->harga ?? 0),
-                        (int)($d->qty ?? 0),
-                        (float)($d->total ?? 0),
-                        $a->poli, 
-                        $a->dokter, 
-                        $a->penjamin, 
-                        $tanggal, 
-                        $jam, 
-                        '-'
+                        (float) ($d->harga ?? 0),
+                        (int) ($d->qty ?? 0),
+                        (float) ($d->total ?? 0),
+                        $a->poli,
+                        $a->dokter,
+                        $a->penjamin,
+                        $tanggal,
+                        $jam,
+                        '-',
                     ];
                 }
             }
         }
 
-        $filename = 'apotek_lunas_' . now()->format('Ymd_His') . '.xlsx';
+        $filename = 'apotek_lunas_'.now()->format('Ymd_His').'.xlsx';
+
         return Excel::download(new ApotekExport($headers, $rows, $tanggal_awal, $tanggal_akhir, $filter_poli), $filename);
     }
 
@@ -1669,7 +1660,7 @@ class Laporan_Controller extends Controller
 
         $filename = 'laporan_pembelian_'.now()->format('Ymd_His').'.xlsx';
 
-        return Excel::download(new \App\Exports\PembelianExport($headers, $rows, $tanggal_awal, $tanggal_akhir, $jenisDisplay, $filter_supplier), $filename);
+        return Excel::download(new PembelianExport($headers, $rows, $tanggal_awal, $tanggal_akhir, $jenisDisplay, $filter_supplier), $filename);
     }
 
     public function export_trend_pendaftaran(Request $request)

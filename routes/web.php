@@ -21,7 +21,6 @@ use App\Http\Controllers\Master\Subspesialis_Controller as SubspesialisMapping_C
 use App\Http\Controllers\Master\Tarif_Controller;
 use App\Http\Controllers\Module\Akuntansi\Jurnal_Controller;
 use App\Http\Controllers\Module\Anjungan\Aksi_Controller;
-use App\Http\Controllers\Module\Antrian\Antrian_Controller;
 use App\Http\Controllers\Module\Antrian\Monitor_Controller;
 use App\Http\Controllers\Module\Apotek\Apotek_Controller;
 use App\Http\Controllers\Module\Apotek\Resep_Controller;
@@ -97,7 +96,6 @@ use App\Http\Controllers\Module\Pelayanan\PelayananController;
 use App\Http\Controllers\Module\PelayananPenunjang\Laboratorium_Controller;
 use App\Http\Controllers\Module\PelayananPenunjang\MasterParameterLab_Controller;
 use App\Http\Controllers\Module\PelayananPenunjang\OrderRadiologi_Controller;
-use App\Http\Controllers\Module\PelayananPenunjang\Pelayanan_Radiologi_Controller;
 use App\Http\Controllers\Module\Pembelian\Pembelian_Controller;
 use App\Http\Controllers\Module\Pendaftaran\Pendaftaran_Controller;
 use App\Http\Controllers\Module\Pendaftaran\Pendaftaran_online_Controller;
@@ -319,9 +317,7 @@ Route::middleware(['auth'])->prefix('datamaster')->as('datamaster.')->group(func
         Route::put('/laboratorium-bidang/{laboratoriumBidang}', [Laboratorium_Bidang_Controller::class, 'update'])->name('laboratorium-bidang.update');
         Route::delete('/laboratorium-bidang/{laboratoriumBidang}', [Laboratorium_Bidang_Controller::class, 'destroy'])->name('laboratorium-bidang.destroy');
 
-        // TODO: Halaman Inertia module/master/medis/laboratorium-sub-bidang belum dibuat.
         // Sub-bidang diakses lewat modal dari halaman laboratorium-bidang (router.post/put/delete).
-        // Route::get('/laboratorium-sub-bidang', [Laboratorium_Sub_Bidang_Controller::class, 'index'])->name('laboratorium-sub-bidang.index');
         Route::post('/laboratorium-sub-bidang', [Laboratorium_Sub_Bidang_Controller::class, 'store'])->name('laboratorium-sub-bidang.store');
         Route::put('/laboratorium-sub-bidang/{laboratoriumSubBidang}', [Laboratorium_Sub_Bidang_Controller::class, 'update'])->name('laboratorium-sub-bidang.update');
         Route::delete('/laboratorium-sub-bidang/{laboratoriumSubBidang}', [Laboratorium_Sub_Bidang_Controller::class, 'destroy'])->name('laboratorium-sub-bidang.destroy');
@@ -368,9 +364,7 @@ Route::middleware(['auth'])->prefix('datamaster')->as('datamaster.')->group(func
         Route::delete('/spesialis/{spesialis}', [Spesialis_Controller::class, 'destroy'])->name('spesialis.destroy');
         Route::post('/spesialis/sync', [Spesialis_Controller::class, 'sync'])->name('spesialis.sync');
 
-        // TODO: Halaman Inertia module/master/medis/subspesialis belum dibuat.
-        // Subspesialis diakses lewat modal dari halaman spesialis (router.post/put/delete).
-        // Route::get('/subspesialis', [Subspesialis_Controller::class, 'index'])->name('subspesialis.index');
+        // Subspesialis dikelola lewat modal halaman spesialis + halaman mapping (router.post/put/delete).
         Route::post('/subspesialis', [Subspesialis_Controller::class, 'store'])->name('subspesialis.store');
         Route::put('/subspesialis/{subspesialis}', [Subspesialis_Controller::class, 'update'])->name('subspesialis.update');
         Route::delete('/subspesialis/{subspesialis}', [Subspesialis_Controller::class, 'destroy'])->name('subspesialis.destroy');
@@ -385,17 +379,8 @@ Route::middleware(['auth'])->prefix('datamaster')->as('datamaster.')->group(func
         Route::post('/tindakan', [Tindakan_Controller::class, 'store'])->name('tindakan.store');
         Route::put('/tindakan/{tindakan}', [Tindakan_Controller::class, 'update'])->name('tindakan.update');
         Route::delete('/tindakan/{tindakan}', [Tindakan_Controller::class, 'destroy'])->name('tindakan.destroy');
-        // TODO: Tindakan_Controller tidak punya method sync(). Tidak ada pemanggil dari frontend.
-        // Route::post('/tindakan/sync', [Tindakan_Controller::class, 'sync'])->name('tindakan.sync');
 
         Route::get('/radiologi', [OrderRadiologi_Controller::class, 'index'])->name('radiologi.index');
-        // TODO: method store/update/destroy/sync tidak ada di Radiologi_Controller.
-        // Digestor jenis & pemeriksaan dipindah ke radiologi-jenis/* dan radiologi-pemeriksaan/*
-        // (method storeJenis/storePemiksaans et cetera). Route lama ini sisa refactor.
-        // Route::post('/radiologi', [OrderRadiologi_Controller::class, 'store'])->name('radiologi.store');
-        // Route::put('/radiologi/{radiologi}', [Radiologi_Controller::class, 'update'])->name('radiologi.update');
-        // Route::delete('/radiologi/{radiologi}', [Radiologi_Controller::class, 'destroy'])->name('radiologi.destroy');
-        // Route::post('/radiologi/sync', [Radiologi_Controller::class, 'sync'])->name('radiologi.sync');
 
         Route::get('/instruksi-obat', [Instruksi_Obat_Controller::class, 'index'])->name('instruksi-obat.index');
         Route::post('/instruksi-obat', [Instruksi_Obat_Controller::class, 'store'])->name('instruksi-obat.store');
@@ -509,10 +494,7 @@ Route::middleware(['auth'])->prefix('datamaster')->as('datamaster.')->group(func
         Route::post('/setting-harga-jual-utama', [Setting_Harga_Jual_Controller::class, 'storeUtama'])
             ->name('setting-harga-jual-utama.store');
 
-        // Routes untuk setting harga jual utama (jika masih diperlukan sebagai page terpisah)
-        // TODO: Halaman Inertia module/master/gudang/setting-harga-jual-utama belum dibuat.
-        // Pengaturan ini diakses lewat modal, bukan halaman penuh.
-        // Route::get('/setting-harga-jual-utama', [Setting_Harga_Jual_Utama_Controller::class, 'index'])->name('setting-harga-jual-utama.index');
+        // Harga jual utama diatur lewat modal, bukan halaman penuh.
         Route::put('/setting-harga-jual-utama/{settingHargaJualUtama}', [Setting_Harga_Jual_Utama_Controller::class, 'update'])->name('setting-harga-jual-utama.update');
         Route::delete('/setting-harga-jual-utama/{settingHargaJualUtama}', [Setting_Harga_Jual_Utama_Controller::class, 'destroy'])->name('setting-harga-jual-utama.destroy');
 
@@ -552,11 +534,6 @@ Route::middleware(['auth', 'verified'])->prefix('pasien')->as('pasien.')->group(
 
         // Signature routes
         Route::get('/surat-persetujuan-umum/{id}', [PasienController::class, 'generateSuratPersetujuanPdf'])->name('surat-persetujuan-umum');
-        // TODO: PasienController tidak punya method saveSignature(). Tidak ada pemanggil dari frontend.
-        // Route::post('/save-signature', [PasienController::class, 'saveSignature'])->name('save-signature');
-        // Route::post('/get-patient-data-pdf', [PasienController::class, 'getPatientDataForPdf'])->name('get-patient-data-pdf');
-        // Route::post('/update-gen-const', [PasienController::class, 'updateGenConst'])->name('update-gen-const');
-        // Route::post('/save-pdf-to-server', [PasienController::class, 'savePdfToServer'])->name('save-pdf-to-server');
     }
 );
 
@@ -1012,23 +989,13 @@ Route::middleware(['auth', 'verified'])->prefix('laporan')->as('laporan.')->grou
     });
 });
 
-// Antrian route
-// Route::get('/antrian', [Antrian_Controller::class, 'index']);
-// Route::get('/antrian/loket', [Antrian_Controller::class, 'loket_antrian']);
-
 // Loket Monitor Management (CRUD for configuring monitor lokets)
 Route::middleware(['auth', 'verified'])->group(function () {
-    // TODO: create/edit memakai halaman Inertia module/monitor/loket/form yang belum dibuat.
-    // Halaman /loket memakai modal (router.post/put/delete), jadi route form tidak dipakai.
-    // show juga dikecualikan karena controller tidak punya method show(); tanpa itu
-    // /loket/create akan tertangkap route show dan menghasilkan 500.
+    // Halaman /loket memakai modal (router.post/put/delete), tanpa route form.
     Route::resource('loket', LoketController::class)->except(['create', 'edit', 'show']);
 });
 
 // Monitor Display Routes (public display, no auth required)
-// Route::get('/monitor/stream', [Monitor_Controller::class, 'stream_antrian'])->name('monitor.stream'); // Deprecated (Switched to Polling)
-// TODO: Halaman Inertia module/antrian/loket_antrian belum dibuat.
-// Route::get('/loket-antrian', [Monitor_Controller::class, 'tampilkan_antrian'])->name('monitor.index');
 Route::get('/monitor/pendaftaran', [Monitor_Controller::class, 'monitorByCategory'])->defaults('category', 'pendaftaran')->name('monitor.pendaftaran');
 Route::get('/monitor/perawat', [Monitor_Controller::class, 'monitorByCategory'])->defaults('category', 'perawat')->name('monitor.perawat');
 Route::get('/monitor/dokter', [Monitor_Controller::class, 'monitorByCategory'])->defaults('category', 'dokter')->name('monitor.dokter');
@@ -1182,9 +1149,6 @@ Route::middleware(['auth', 'verified', 'modul:laboratorium'])
             Route::post('/{radiologi}/baca', [OrderRadiologi_Controller::class, 'baca'])->name('baca');
             Route::post('/{radiologi}/batal', [OrderRadiologi_Controller::class, 'batalkan'])->name('batal');
         });
-
-        // TODO: Halaman Inertia Radiologi belum dibuat.
-        // Route::get('/radiologi', [Pelayanan_Radiologi_Controller::class, 'index'])->name('radiologi');
     });
 
 require __DIR__.'/settings.php';

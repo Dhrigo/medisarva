@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Module\Antrian;
 
 use App\Http\Controllers\Controller;
+use App\Models\Module\Antrian\LoketAssignment;
 use App\Models\Module\Master\Data\Umum\Loket;
 use App\Models\Module\Master\Data\Umum\MonitorLoket;
 use App\Models\Module\Pelayanan\Pelayanan_status;
@@ -10,35 +11,13 @@ use App\Models\Module\Pemdaftaran\Pendaftaran;
 use App\Models\Settings\Web_Setting;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class Monitor_Controller extends Controller
 {
-    /**
-     * Tampilkan interface monitor antrian untuk TV/Monitor (React TSX)
-     */
-    public function tampilkan_antrian()
-    {
-        // Ambil data settings dari web_settings
-        $webSetting = Web_Setting::first();
-
-        $settings = (object) [
-            'nama' => $webSetting->nama ?? config('app.name', 'Klinik'),
-            'alamat' => $webSetting->alamat ?? '',
-            'video_id' => $this->extractYoutubeId($webSetting->video_youtube ?? ''),
-        ];
-
-        // Ambil data queue awal
-        $initialQueueData = $this->getQueueData();
-
-        return Inertia::render('module/antrian/loket_antrian', [
-            'settings' => $settings,
-            'initialQueueData' => $initialQueueData,
-        ]);
-    }
-
     /**
      * Ambil data antrian real-time untuk semua loket
      */
@@ -475,7 +454,7 @@ class Monitor_Controller extends Controller
         }
 
         // Pre-fetch Assignments with Pendaftaran to avoid N+1 and ensure logic correctness
-        $activeAssignments = \App\Models\Module\Antrian\LoketAssignment::with('pendaftaran')
+        $activeAssignments = LoketAssignment::with('pendaftaran')
             ->whereIn('monitor_loket_id', $availableLokets->pluck('id'))
             ->whereIn('status', [1, 2])
             ->get()
@@ -525,7 +504,7 @@ class Monitor_Controller extends Controller
                     $activeAssignments->forget($candidateLoket->id);
                 }
 
-                $newAssignment = \App\Models\Module\Antrian\LoketAssignment::create([
+                $newAssignment = LoketAssignment::create([
                     'nomor_register' => $patient->nomor_register,
                     'monitor_loket_id' => $candidateLoket->id,
                     'status' => 1,
@@ -543,12 +522,12 @@ class Monitor_Controller extends Controller
      */
     private function cleanupStaleAssignments($monitor_loket)
     {
-        $assignments = \App\Models\Module\Antrian\LoketAssignment::where('monitor_loket_id', $monitor_loket->id)
+        $assignments = LoketAssignment::where('monitor_loket_id', $monitor_loket->id)
             ->whereIn('status', [1, 2])
             ->get();
 
         foreach ($assignments as $assignment) {
-            $ps = \App\Models\Module\Pelayanan\Pelayanan_status::where('nomor_register', $assignment->nomor_register)->first();
+            $ps = Pelayanan_status::where('nomor_register', $assignment->nomor_register)->first();
             if (! $ps) {
                 continue;
             }
@@ -604,7 +583,7 @@ class Monitor_Controller extends Controller
         if ($kategori === 'pendaftaran' || $kategori === 'perawat' || $kategori === 'dokter') {
             $this->distributeUnassignedPatients($monitor_loket, $tanggal);
 
-            $assignment = \App\Models\Module\Antrian\LoketAssignment::where('monitor_loket_id', $monitor_loket->id)
+            $assignment = LoketAssignment::where('monitor_loket_id', $monitor_loket->id)
                 ->whereIn('status', [1, 2])
                 ->first();
 
@@ -661,7 +640,7 @@ class Monitor_Controller extends Controller
             $this->distributeUnassignedPatients($monitor_loket, $tanggal);
 
             // 2. Fetch assignment for THIS loket
-            $assignment = \App\Models\Module\Antrian\LoketAssignment::where('monitor_loket_id', $monitor_loket->id)
+            $assignment = LoketAssignment::where('monitor_loket_id', $monitor_loket->id)
                 ->whereIn('status', [1, 2]) // 1=menunggu, 2=sedang dilayani
                 ->first();
 
@@ -702,9 +681,9 @@ class Monitor_Controller extends Controller
             $found = null;
             foreach ($candidates as $cand) {
                 $cacheKey = 'loket_serving_'.$cand->nomor_register;
-                $assignedLoketId = \Illuminate\Support\Facades\Cache::get($cacheKey);
+                $assignedLoketId = Cache::get($cacheKey);
                 if ($assignedLoketId) {
-                    $loketMaster = \App\Models\Module\Master\Data\Umum\Loket::find($assignedLoketId);
+                    $loketMaster = Loket::find($assignedLoketId);
                     if ($loketMaster && (stripos($loketMaster->nama, $monitor_loket->nama) !== false || $loketMaster->nama == $monitor_loket->nama)) {
                         $found = $cand;
                         break;
@@ -778,7 +757,7 @@ class Monitor_Controller extends Controller
             $this->distributeUnassignedPatients($monitor_loket, $tanggal);
 
             // 2. Fetch assignment for THIS loket
-            $assignment = \App\Models\Module\Antrian\LoketAssignment::where('monitor_loket_id', $monitor_loket->id)
+            $assignment = LoketAssignment::where('monitor_loket_id', $monitor_loket->id)
                 ->whereIn('status', [1, 2])
                 ->first();
 
@@ -895,7 +874,7 @@ class Monitor_Controller extends Controller
     {
         try {
             $hari_ini = now()->toDateString();
-            
+
             return response()->json([
                 'success' => true,
                 'message' => 'Reset antrian harian selesai',
@@ -953,7 +932,7 @@ class Monitor_Controller extends Controller
                 })
                 ->orderBy('updated_at', 'desc')
                 ->first();
-            
+
             if ($antrian) {
                 return [
                     'antrian' => $antrian->antrian,
@@ -1305,14 +1284,14 @@ class Monitor_Controller extends Controller
             }
 
             // 1. Cari assignment 'Menunggu' (1) untuk pasien ini
-            $activeAssignment = \App\Models\Module\Antrian\LoketAssignment::where('nomor_register', $antrian->nomor_register)
+            $activeAssignment = LoketAssignment::where('nomor_register', $antrian->nomor_register)
                 ->where('status', 1)
                 ->first();
 
             if ($activeAssignment) {
                 // 2. AUTO-FINISH: Tandai pasien SEBELUMNYA di loket ini sebagai Selesai (3)
                 // Ini menjawab request user: "dipaksa rubah aja... yang terbaru menggantikan yang lama"
-                \App\Models\Module\Antrian\LoketAssignment::where('monitor_loket_id', $activeAssignment->monitor_loket_id)
+                LoketAssignment::where('monitor_loket_id', $activeAssignment->monitor_loket_id)
                     ->where('status', 2) // Cari yang sedang 'Serving'
                     ->where('id', '!=', $activeAssignment->id) // Jangan update diri sendiri
                     ->update(['status' => 3]);
@@ -1322,7 +1301,7 @@ class Monitor_Controller extends Controller
             } else {
                 // Fallback: Jika tidak ditemukan assignment waiting (misal dipanggil manual tanpa antrian monitor),
                 // Coba update ANY assignment status 1 (just in case)
-                \App\Models\Module\Antrian\LoketAssignment::where('nomor_register', $antrian->nomor_register)
+                LoketAssignment::where('nomor_register', $antrian->nomor_register)
                     ->where('status', 1)
                     ->update(['status' => 2]);
             }
@@ -1331,7 +1310,7 @@ class Monitor_Controller extends Controller
             // Ini untuk mencegah semua monitor "sedang melayani" menampilkan pasien yang sama
             $cacheKey = 'loket_serving_'.$antrian->nomor_register;
 
-            \Illuminate\Support\Facades\Cache::put($cacheKey, $loket_id, now()->addHours(12));
+            Cache::put($cacheKey, $loket_id, now()->addHours(12));
 
             DB::commit();
 
