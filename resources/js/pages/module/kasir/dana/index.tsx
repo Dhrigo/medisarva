@@ -51,16 +51,18 @@ interface PageProps {
     va: { data: Va[] };
     pasiens: { id: number; nama: string; no_rm: string }[];
     pendaftarans: { id: number; nomor_register: string; pasien?: { nama: string; no_rm: string } | null }[];
+    tagihansTerkunci?: { id: number; nomor: string; total: number }[];
     flash?: { success?: string; error?: string };
 }
 
 function Index() {
-    const { piutangs, deposits, va, pasiens, flash } = usePage().props as unknown as PageProps;
+    const { piutangs, deposits, va, pasiens, tagihansTerkunci, flash } = usePage().props as unknown as PageProps;
 
     const [piutang, setPiutang] = useState({ pasien_id: '', total: '', keterangan: '' });
     const [angsur, setAngsur] = useState<Record<number, string>>({});
     const [depositForm, setDepositForm] = useState({ pasien_id: '', nominal: '', referensi: '' });
     const [depositJenis, setDepositJenis] = useState<'setor' | 'tarik'>('setor');
+    const [vaForm, setVaForm] = useState({ pembayaran_tagihan_id: '', akun: '', bank: '', berakhir_pada: '' });
 
     const uang = (n: string | number) => new Intl.NumberFormat('id-ID').format(Number(n));
 
@@ -72,6 +74,15 @@ function Index() {
         router.post(url, depositForm, { preserveScroll: true });
     };
     const tandaiTerbayar = (id: number) => router.post(`/dana/va/${id}/terbayar`, {}, { preserveScroll: true });
+    const terbitVa = () => {
+        if (!vaForm.pembayaran_tagihan_id || !vaForm.akun.trim()) return;
+        router.post('/dana/va/terbit', {
+            pembayaran_tagihan_id: Number(vaForm.pembayaran_tagihan_id),
+            akun: vaForm.akun.trim(),
+            bank: vaForm.bank.trim() || null,
+            berakhir_pada: vaForm.berakhir_pada || null,
+        }, { preserveScroll: true });
+    };
 
     return (
         <div className="space-y-4 p-4">
@@ -192,6 +203,51 @@ function Index() {
                         <p className="text-sm text-muted-foreground">
                             VA diterbitkan dari tagihan yang sudah terkunci; minta tagihan dibuat di modul tagihan terlebih dulu.
                         </p>
+                    </div>
+                    <div className="mb-4 flex flex-wrap items-end gap-2 rounded-md border p-3">
+                        <div className="flex flex-col gap-1">
+                            <Label htmlFor="va-tagihan">Tagihan terkunci</Label>
+                            <select
+                                id="va-tagihan"
+                                value={vaForm.pembayaran_tagihan_id}
+                                onChange={(e) => setVaForm({ ...vaForm, pembayaran_tagihan_id: e.target.value })}
+                                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                            >
+                                <option value="">Pilih tagihan</option>
+                                {(tagihansTerkunci ?? []).map((t) => (
+                                    <option key={t.id} value={t.id}>{t.nomor} — Rp{uang(t.total)}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <Label htmlFor="va-akun">Akun VA</Label>
+                            <Input
+                                id="va-akun"
+                                value={vaForm.akun}
+                                onChange={(e) => setVaForm({ ...vaForm, akun: e.target.value })}
+                                placeholder="cth. 8888"
+                                className="w-36"
+                            />
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <Label htmlFor="va-bank">Bank</Label>
+                            <Input
+                                id="va-bank"
+                                value={vaForm.bank}
+                                onChange={(e) => setVaForm({ ...vaForm, bank: e.target.value })}
+                                className="w-36"
+                            />
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <Label htmlFor="va-berakhir">Berlaku s.d.</Label>
+                            <Input
+                                id="va-berakhir"
+                                type="date"
+                                value={vaForm.berakhir_pada}
+                                onChange={(e) => setVaForm({ ...vaForm, berakhir_pada: e.target.value })}
+                            />
+                        </div>
+                        <Button onClick={terbitVa}>Terbitkan VA</Button>
                     </div>
                     <Table>
                         <TableHeader>

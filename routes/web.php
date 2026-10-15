@@ -328,7 +328,6 @@ Route::middleware(['auth'])->prefix('datamaster')->as('datamaster.')->group(func
         Route::post('/icd9', [Icd9_Controller::class, 'store'])->name('icd9.store');
         Route::put('/icd9/{icd9}', [Icd9_Controller::class, 'update'])->name('icd9.update');
         Route::delete('/icd9/{icd9}', [Icd9_Controller::class, 'destroy'])->name('icd9.destroy');
-        Route::post('/icd9/sync', [Icd9_Controller::class, 'sync'])->name('icd9.sync');
 
         Route::get('/icd10', [Icd10_Controller::class, 'index'])->name('icd10.index');
         Route::post('/icd10', [Icd10_Controller::class, 'store'])->name('icd10.store');
@@ -527,7 +526,6 @@ Route::middleware(['auth', 'verified'])->prefix('pasien')->as('pasien.')->group(
         Route::post('/verifikasi', [PasienController::class, 'verifikasi'])->name('verifikasi');
         Route::post('/update', [PasienController::class, 'update'])->name('update');
         Route::post('/sinkron-bpjs', [PasienController::class, 'sinkronBPJS'])->name('sinkron-bpjs');
-        Route::post('/panggil/{id}', [PasienController::class, 'panggil'])->name('panggil');
         Route::get('/singkron', [PasienController::class, 'singkron'])->name('singkron');
         Route::get('/riwayat/{no_rm}', [PasienController::class, 'riwayat'])->name('riwayat');
         Route::get('/kabupaten/{provinceId}', [PasienController::class, 'getKabupaten'])->name('kabupaten');

@@ -64,6 +64,11 @@ class Dana_Controller extends Controller
                 ->latest('id')
                 ->limit(50)
                 ->get(['id', 'pasien_id', 'nomor_register']),
+            'tagihansTerkunci' => Tagihan::query()
+                ->where('terkunci', true)
+                ->latest('id')
+                ->limit(100)
+                ->get(['id', 'nomor', 'total']),
         ]);
     }
 

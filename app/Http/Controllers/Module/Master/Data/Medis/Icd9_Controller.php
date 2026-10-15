@@ -67,18 +67,4 @@ class Icd9_Controller extends Controller
 
         return redirect()->back()->with('success', 'ICD-9 berhasil dihapus');
     }
-
-    public function sync()
-    {
-        // Implementasi sinkronisasi data ICD-9
-        // Contoh sederhana - bisa disesuaikan dengan kebutuhan
-        try {
-            // Logika sinkronisasi di sini
-            // Misalnya mengambil data dari API eksternal atau database lain
-
-            return redirect()->back()->with('success', 'Sinkronisasi ICD-9 berhasil');
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Sinkronisasi ICD-9 gagal: '.$e->getMessage());
-        }
-    }
 }

@@ -12,8 +12,10 @@ use App\Models\Module\Master\Data\Manajemen\Posker;
 use App\Models\Module\Pasien\Pasien;
 use App\Models\Module\Payroll\Cuti;
 use App\Models\Module\Payroll\Periode;
+use App\Models\Module\Pemdaftaran\Pendaftaran;
 use App\Models\Module\SDM\Staff;
 use App\Models\User;
+use App\Services\Pembayaran\LayananTagihan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
@@ -275,5 +277,46 @@ final class FormInternalTest extends TestCase
         $this->actingAs($pengguna)
             ->get("/anjungan/{$aksi->id}/posisi")
             ->assertRedirect();
+    }
+
+    public function test_va_terbit_lewat_http_dari_tagihan_terkunci(): void
+    {
+        $pengguna = $this->buatPengguna(['kasir.view', 'kasir.virtual_account']);
+
+        $pasien = Pasien::create([
+            'uuid' => (string) Str::uuid(),
+            'no_rm' => 'RM-VA-1',
+            'nama' => 'Pasien VA',
+            'kewarganegaraan' => 'WNI',
+        ]);
+
+        $pendaftaran = Pendaftaran::create([
+            'pasien_id' => $pasien->id,
+            'nomor_rm' => $pasien->no_rm,
+            'nomor_register' => 'REG-VA-1',
+            'tanggal_kujungan' => now()->toDateTimeString(),
+            'poli_id' => 1,
+            'dokter_id' => 1,
+            'Penjamin' => '-',
+            'final_hasil' => true,
+        ]);
+
+        $layanan = new LayananTagihan;
+        $tagihan = $layanan->buatTagihan($pendaftaran);
+        $layanan->tambahRincian($tagihan, 'konsultasi', 150000.0);
+        $layanan->kunci($tagihan->fresh(), $pengguna->id);
+
+        $this->actingAs($pengguna)
+            ->post('/dana/va/terbit', [
+                'pembayaran_tagihan_id' => $tagihan->id,
+                'akun' => '8888123456',
+                'bank' => 'Bank Uji',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('pembayaran_virtual_accounts', [
+            'pembayaran_tagihan_id' => $tagihan->id,
+            'status' => 'terbit',
+        ]);
     }
 }

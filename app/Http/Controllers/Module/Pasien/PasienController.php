@@ -942,19 +942,6 @@ class PasienController extends Controller
         return $value;
     }
 
-    public function panggil($id)
-    {
-        $pasien = Pasien::findOrFail($id);
-
-        // Logika untuk memanggil pasien
-        // Bisa ditambahkan ke antrian panggilan atau notifikasi
-
-        return response()->json([
-            'success' => true,
-            'message' => "Pasien {$pasien->nama} berhasil dipanggil",
-        ]);
-    }
-
     // Method untuk cascading dropdown daerah
     public function getKabupaten($provinceId)
     {
