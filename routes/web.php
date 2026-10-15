@@ -549,9 +549,9 @@ Route::middleware('auth')->prefix('api/master')->group(function () {
     Route::get('/tindakan', [Tindakan_Controller::class, 'listAll']);
 });
 Route::get('/pendaftaran-online', [Pendaftaran_online_Controller::class, 'index'])->name('pendaftaran-online');
-Route::post('/pendaftaran-online/ambil-antrian', [Pendaftaran_online_Controller::class, 'ambilAntrian'])->name('pendaftaran-online.ambil-antrian');
+Route::post('/pendaftaran-online/ambil-antrian', [Pendaftaran_online_Controller::class, 'ambilAntrian'])->name('pendaftaran-online.ambil-antrian')->middleware('throttle:30,1');
 Route::get('/pendaftaran-online/cetak-antrian', [Pendaftaran_online_Controller::class, 'cetakAntrian'])->name('pendaftaran-online.cetak-antrian');
-Route::post('/pendaftaran-online/add', [Pendaftaran_online_Controller::class, 'add'])->name('pendaftaran-online.add');
+Route::post('/pendaftaran-online/add', [Pendaftaran_online_Controller::class, 'add'])->name('pendaftaran-online.add')->middleware('throttle:30,1');
 
 Route::middleware(['auth', 'verified', 'modul:gudang'])->prefix('pembelian')->as('pembelian.')->group(function () {
     Route::get('/', [Pembelian_Controller::class, 'index'])->name('index');
