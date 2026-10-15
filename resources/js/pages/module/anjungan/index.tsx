@@ -22,6 +22,7 @@ type PageProps = {
         links?: { url: string | null; label: string; active: boolean }[];
     };
     polis?: { id: number; nama: string; kode: string }[];
+    flash?: { success?: string; error?: string };
 } & Record<string, unknown>;
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -30,12 +31,21 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Page() {
-    const { daftar, polis } = usePage<PageProps>().props;
+    const { daftar, polis, flash } = usePage<PageProps>().props;
     const baris = daftar?.data ?? [];
     const [noRm, setNoRm] = useState('');
     const [jenisCheckin, setJenisCheckin] = useState('loket');
+    const [bukaManual, setBukaManual] = useState(false);
+    const [manualNama, setManualNama] = useState('');
+    const [manualJenis, setManualJenis] = useState('loket');
+    const [manualPoli, setManualPoli] = useState('');
 
     const aksi = (id: number, url: string) => router.post(url, {}, {
+        preserveState: true,
+        onFinish: () => router.visit('/anjungan', { preserveState: true }),
+    });
+
+    const posisi = (id: number) => router.get(`/anjungan/${id}/posisi`, {}, {
         preserveState: true,
         onFinish: () => router.visit('/anjungan', { preserveState: true }),
     });
@@ -53,10 +63,35 @@ export default function Page() {
         onFinish: () => router.visit('/anjungan', { preserveState: true }),
     });
 
+    const daftarManual = () => {
+        router.post('/anjungan', {
+            jenis: manualJenis,
+            poli_id: manualPoli ? Number(manualPoli) : null,
+            nama_pasien: manualNama.trim() || null,
+        }, {
+            preserveState: true,
+            onSuccess: () => {
+                setBukaManual(false);
+                setManualNama('');
+            },
+            onFinish: () => router.visit('/anjungan', { preserveState: true }),
+        });
+    };
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Anjungan Mandiri" />
             <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
+                {flash?.success && (
+                    <Card className="border-emerald-500/30 bg-emerald-500/10">
+                        <CardContent className="p-3 text-sm text-emerald-600 dark:text-emerald-400">{flash.success}</CardContent>
+                    </Card>
+                )}
+                {flash?.error && (
+                    <Card className="border-red-500/30 bg-red-500/10">
+                        <CardContent className="p-3 text-sm text-red-600 dark:text-red-400">{flash.error}</CardContent>
+                    </Card>
+                )}
                 <Card>
                     <CardHeader>
                         <CardTitle>Check-in Mandiri</CardTitle>
@@ -91,7 +126,53 @@ export default function Page() {
                         </div>
                         <Button onClick={checkin}>Check-in</Button>
                         <Button variant="outline" onClick={panggilBerikutnya}>Panggil Berikutnya</Button>
+                        <Button variant="outline" onClick={() => setBukaManual(!bukaManual)}>
+                            {bukaManual ? 'Tutup Manual' : 'Daftar Manual'}
+                        </Button>
                     </CardContent>
+                    {bukaManual && (
+                        <CardContent className="flex flex-wrap items-end gap-2 border-t pt-3">
+                            <div className="flex flex-col gap-1">
+                                <label className="text-xs text-muted-foreground" htmlFor="anjungan-nama">Nama pasien (walk-in)</label>
+                                <Input
+                                    id="anjungan-nama"
+                                    value={manualNama}
+                                    onChange={(e) => setManualNama(e.target.value)}
+                                    placeholder="Nama tanpa RM"
+                                    className="w-48"
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-xs text-muted-foreground" htmlFor="anjungan-mjenis">Tujuan</label>
+                                <select
+                                    id="anjungan-mjenis"
+                                    value={manualJenis}
+                                    onChange={(e) => setManualJenis(e.target.value)}
+                                    className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                                >
+                                    <option value="loket">Loket</option>
+                                    <option value="poli">Poli</option>
+                                    <option value="apotek">Apotek</option>
+                                    <option value="lab">Lab</option>
+                                </select>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-xs text-muted-foreground" htmlFor="anjungan-mpoli">Poli</label>
+                                <select
+                                    id="anjungan-mpoli"
+                                    value={manualPoli}
+                                    onChange={(e) => setManualPoli(e.target.value)}
+                                    className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                                >
+                                    <option value="">Tanpa poli</option>
+                                    {(polis ?? []).map((p) => (
+                                        <option key={p.id} value={p.id}>{p.nama}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <Button onClick={daftarManual}>Daftarkan</Button>
+                        </CardContent>
+                    )}
                 </Card>
                 <Card>
                     <CardHeader>
@@ -124,9 +205,14 @@ export default function Page() {
                                         </TableCell>
                                         <TableCell className="flex justify-end gap-1">
                                             {a.status === 'menunggu' && (
-                                                <Button size="sm" variant="outline" onClick={() => aksi(a.id, `/anjungan/${a.id}/panggil`)}>
-                                                    Panggil
-                                                </Button>
+                                                <>
+                                                    <Button size="sm" variant="outline" onClick={() => aksi(a.id, `/anjungan/${a.id}/panggil`)}>
+                                                        Panggil
+                                                    </Button>
+                                                    <Button size="sm" variant="outline" onClick={() => posisi(a.id)}>
+                                                        Posisi
+                                                    </Button>
+                                                </>
                                             )}
                                             {(a.status === 'menunggu' || a.status === 'dipanggil') && (
                                                 <Button size="sm" variant="outline" onClick={() => aksi(a.id, `/anjungan/${a.id}/selesai`)}>

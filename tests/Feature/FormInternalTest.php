@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Module\Akuntansi\Coa;
+use App\Models\Module\Anjungan\Aksi;
 use App\Models\Module\Aset\Aset;
 use App\Models\Module\Gizi\MenuMakan;
 use App\Models\Module\Master\Data\Manajemen\Posker;
+use App\Models\Module\Pasien\Pasien;
 use App\Models\Module\Payroll\Cuti;
 use App\Models\Module\Payroll\Periode;
 use App\Models\Module\SDM\Staff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -235,5 +238,42 @@ final class FormInternalTest extends TestCase
             'menu_id' => $menu->id,
             'jumlah' => 2,
         ]);
+    }
+
+    public function test_anjungan_daftar_manual_checkin_dan_posisi_lewat_http(): void
+    {
+        $pengguna = $this->buatPengguna(['pasien.view']);
+
+        $this->actingAs($pengguna)
+            ->post('/anjungan', ['jenis' => 'loket', 'nama_pasien' => 'Walk-in Uji'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('anjungan_aksis', [
+            'jenis' => 'loket',
+            'nama_pasien' => 'Walk-in Uji',
+            'status' => 'menunggu',
+        ]);
+
+        Pasien::create([
+            'uuid' => (string) Str::uuid(),
+            'no_rm' => '000777',
+            'nama' => 'Pasien Checkin',
+            'kewarganegaraan' => 'WNI',
+        ]);
+
+        $this->actingAs($pengguna)
+            ->post('/anjungan/checkin', ['no_rm' => '000777', 'jenis' => 'poli'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('anjungan_aksis', [
+            'no_rm' => '000777',
+            'nama_pasien' => 'Pasien Checkin',
+        ]);
+
+        $aksi = Aksi::query()->where('nama_pasien', 'Walk-in Uji')->firstOrFail();
+
+        $this->actingAs($pengguna)
+            ->get("/anjungan/{$aksi->id}/posisi")
+            ->assertRedirect();
     }
 }
