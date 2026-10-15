@@ -46,7 +46,6 @@ use App\Http\Controllers\Module\Master\Data\Gudang\Daftar_Harga_Jual_Controller;
 use App\Http\Controllers\Module\Master\Data\Gudang\Daftar_Harga_Jual_Klinik_Controller;
 use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Barang_Controller;
 use App\Http\Controllers\Module\Master\Data\Gudang\Satuan_Barang_Controller;
-use App\Http\Controllers\Module\Master\Data\Gudang\Setting_Harga_Jual_Controller;
 use App\Http\Controllers\Module\Master\Data\Gudang\Setting_Harga_Jual_Utama_Controller;
 use App\Http\Controllers\Module\Master\Data\Gudang\Supplier_Controller;
 // use App\Http\Controllers\Module\Master\Data\Gudang\Kategori_Inventaris_Controller;
@@ -486,14 +485,6 @@ Route::middleware(['auth'])->prefix('datamaster')->as('datamaster.')->group(func
         Route::post('/daftar-harga-jual-klinik', [Daftar_Harga_Jual_Klinik_Controller::class, 'store'])->name('daftar-harga-jual-klinik.store');
         Route::put('/daftar-harga-jual-klinik/{daftarHargaJualKlinik}', [Daftar_Harga_Jual_Klinik_Controller::class, 'update'])->name('daftar-harga-jual-klinik.update');
         Route::delete('/daftar-harga-jual-klinik/{daftarHargaJualKlinik}', [Daftar_Harga_Jual_Klinik_Controller::class, 'destroy'])->name('daftar-harga-jual-klinik.destroy');
-
-        // API routes untuk dialog setting harga jual
-        Route::get('/setting-harga-jual/get-settings', [Setting_Harga_Jual_Controller::class, 'getSettings'])
-            ->name('setting-harga-jual.get-settings');
-        Route::post('/setting-harga-jual', [Setting_Harga_Jual_Controller::class, 'store'])
-            ->name('setting-harga-jual.store');
-        Route::post('/setting-harga-jual-utama', [Setting_Harga_Jual_Controller::class, 'storeUtama'])
-            ->name('setting-harga-jual-utama.store');
 
         // Harga jual utama diatur lewat modal, bukan halaman penuh.
         Route::put('/setting-harga-jual-utama/{settingHargaJualUtama}', [Setting_Harga_Jual_Utama_Controller::class, 'update'])->name('setting-harga-jual-utama.update');
