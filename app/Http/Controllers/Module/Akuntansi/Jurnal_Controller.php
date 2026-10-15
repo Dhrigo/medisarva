@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 
 /**
  * Halaman jurnal umum akuntansi.
@@ -45,12 +46,16 @@ final class Jurnal_Controller extends Controller
             'details.*.kredit' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        $layanan->buat(
-            $data['nomor'],
-            $data['tanggal'],
-            $data['keterangan'] ?? null,
-            $data['details'],
-        );
+        try {
+            $layanan->buat(
+                $data['nomor'],
+                $data['tanggal'],
+                $data['keterangan'] ?? null,
+                $data['details'],
+            );
+        } catch (RuntimeException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()
             ->back()

@@ -1,7 +1,11 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 
@@ -21,6 +25,30 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function Page() {
     const { menus, daftar } = usePage<PageProps>().props;
     const baris = daftar?.data ?? [];
+
+    const [bukaForm, setBukaForm] = useState(false);
+    const [pasien, setPasien] = useState('');
+    const [menuId, setMenuId] = useState('');
+    const [jumlah, setJumlah] = useState('1');
+    const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+    const [label, setLabel] = useState('');
+
+    const pesan = () => {
+        router.post('/gizi', {
+            pasien: pasien.trim() || null,
+            menu_id: menuId ? Number(menuId) : null,
+            jumlah: Number(jumlah) || 1,
+            tanggal,
+            label: label.trim() || null,
+        }, {
+            onSuccess: () => {
+                setBukaForm(false);
+                setPasien('');
+                setLabel('');
+                setJumlah('1');
+            },
+        });
+    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -51,6 +79,46 @@ export default function Page() {
                         <CardDescription>Total {baris.length} pesanan.</CardDescription>
                     </CardHeader>
                     <CardContent>
+                        <div className="mb-3">
+                            <Button size="sm" variant="outline" onClick={() => setBukaForm(!bukaForm)}>
+                                {bukaForm ? 'Tutup Form' : 'Tambah Pesanan'}
+                            </Button>
+                        </div>
+                        {bukaForm && (
+                            <div className="mb-4 flex flex-wrap items-end gap-2 rounded-md border p-3">
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="pesan-pasien">Pasien</Label>
+                                    <Input id="pesan-pasien" value={pasien} onChange={(e) => setPasien(e.target.value)} className="w-48" />
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="pesan-menu">Menu</Label>
+                                    <select
+                                        id="pesan-menu"
+                                        value={menuId}
+                                        onChange={(e) => setMenuId(e.target.value)}
+                                        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                                    >
+                                        <option value="">Tanpa menu</option>
+                                        {(menus ?? []).map((m) => (
+                                            <option key={m.id} value={m.id}>{m.hari} · {m.nama}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="pesan-jumlah">Jumlah</Label>
+                                    <Input id="pesan-jumlah" value={jumlah} onChange={(e) => setJumlah(e.target.value)} className="w-24" />
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="pesan-tanggal">Tanggal</Label>
+                                    <Input id="pesan-tanggal" type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="pesan-label">Label</Label>
+                                    <Input id="pesan-label" value={label} onChange={(e) => setLabel(e.target.value)} className="w-40" />
+                                </div>
+                                <Button onClick={pesan}>Pesan</Button>
+                            </div>
+                        )}
                         <Table>
                             <TableHeader>
                                 <TableRow>

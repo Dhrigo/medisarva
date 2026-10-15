@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Module\Akuntansi\Coa;
 use App\Models\Module\Aset\Aset;
+use App\Models\Module\Gizi\MenuMakan;
 use App\Models\Module\Master\Data\Manajemen\Posker;
 use App\Models\Module\Payroll\Cuti;
 use App\Models\Module\Payroll\Periode;
@@ -178,5 +180,60 @@ final class FormInternalTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame('disetujui', $cuti->refresh()->status);
+    }
+
+    public function test_entry_jurnal_seimbang_tersimpan_dan_tak_seimbang_ditolak(): void
+    {
+        $pengguna = $this->buatPengguna(['reporting.pendapatan']);
+        $kas = Coa::create(['kode' => '1101', 'nama' => 'Kas', 'jenis' => 'aset']);
+        $pendapatan = Coa::create(['kode' => '4101', 'nama' => 'Pendapatan', 'jenis' => 'pendapatan']);
+
+        $this->actingAs($pengguna)
+            ->post('/akuntansi/jurnal', [
+                'nomor' => 'JU-HTTP-1',
+                'tanggal' => '2026-10-15',
+                'keterangan' => 'Uji seimbang',
+                'details' => [
+                    ['coa_id' => $kas->id, 'debit' => 500000, 'kredit' => 0],
+                    ['coa_id' => $pendapatan->id, 'debit' => 0, 'kredit' => 500000],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('jurnal_umums', ['nomor' => 'JU-HTTP-1']);
+
+        $this->actingAs($pengguna)
+            ->post('/akuntansi/jurnal', [
+                'nomor' => 'JU-HTTP-2',
+                'tanggal' => '2026-10-15',
+                'details' => [
+                    ['coa_id' => $kas->id, 'debit' => 500000, 'kredit' => 0],
+                    ['coa_id' => $pendapatan->id, 'debit' => 0, 'kredit' => 400000],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('jurnal_umums', ['nomor' => 'JU-HTTP-2']);
+    }
+
+    public function test_pesan_gizi_lewat_http_tersimpan(): void
+    {
+        $pengguna = $this->buatPengguna(['master_data.view']);
+        $menu = MenuMakan::create(['nama' => 'Nasi Tim', 'hari' => 'senin', 'jenis' => 'biasa', 'harga' => 15000]);
+
+        $this->actingAs($pengguna)
+            ->post('/gizi', [
+                'pasien' => 'Pasien Uji',
+                'menu_id' => $menu->id,
+                'jumlah' => 2,
+                'tanggal' => '2026-10-15',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('gizi_pesan_makans', [
+            'pasien' => 'Pasien Uji',
+            'menu_id' => $menu->id,
+            'jumlah' => 2,
+        ]);
     }
 }
