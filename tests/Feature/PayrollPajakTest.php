@@ -175,4 +175,39 @@ final class PayrollPajakTest extends TestCase
 
         $layanan->hitungPegajian($periode, $user, 10000000.0, 0.0, 0.0, null, 'TK/0', true, 0.0, 'acak');
     }
+
+    public function test_hitung_setahun_progresif_atas_total(): void
+    {
+        // Bruto 120jt: biaya jabatan 6jt, neto 114jt, PKP 60jt -> 3jt.
+        $hasil = $this->kalkulator->hitungSetahun(120000000.0, 'TK/0');
+
+        $this->assertSame(60000000, $hasil['pkp']);
+        $this->assertSame(3000000.0, $hasil['pph21_setahun']);
+    }
+
+    public function test_rekonsiliasi_dua_belas_bulan_kurang_bayar(): void
+    {
+        $layanan = app(LayananPayroll::class);
+        $user = User::factory()->create();
+
+        foreach (range(1, 12) as $bulan) {
+            $periode = Periode::create(['periode' => sprintf('2026-%02d-01', $bulan)]);
+            $layanan->hitungPegajian($periode, $user, 10000000.0);
+        }
+
+        $hasil = $layanan->rekonsiliasi($user, 2026);
+
+        $this->assertSame(12, $hasil['bulan']);
+        $this->assertSame(120000000.0, $hasil['bruto_setahun']);
+        $this->assertSame(2400000.0, $hasil['sudah_dipotong']);
+        $this->assertSame(3000000.0, $hasil['pph21_setahun']);
+        $this->assertSame(600000.0, $hasil['selisih']);
+    }
+
+    public function test_rekonsiliasi_tanpa_baris_ditolak(): void
+    {
+        $this->expectException(RuntimeException::class);
+
+        app(LayananPayroll::class)->rekonsiliasi(User::factory()->create(), 2026);
+    }
 }

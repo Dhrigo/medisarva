@@ -78,6 +78,45 @@ final class LayananPayroll
     }
 
     /**
+     * Rekonsiliasi PPh 21 masa pajak terakhir: PPh setahun (progresif atas
+     * total bruto + iuran setahun) dikurangi total yang sudah dipotong.
+     * Positif berarti kurang bayar (dipotong di Desember), negatif berarti
+     * lebih bayar. Status PTKP + NPWP diambil dari baris terakhir tahun itu.
+     *
+     * @return array{bulan: int, bruto_setahun: float, sudah_dipotong: float, pph21_setahun: float, selisih: float}
+     */
+    public function rekonsiliasi(User $user, int $tahun): array
+    {
+        $baris = PegajianGaji::query()
+            ->where('user_id', $user->id)
+            ->whereHas('periode', fn ($query) => $query->whereYear('periode', $tahun))
+            ->orderBy('id')
+            ->get();
+
+        if ($baris->isEmpty()) {
+            throw new RuntimeException("Belum ada pegajian {$tahun} untuk pegawai ini.");
+        }
+
+        $terakhir = $baris->last();
+        $tahunan = (new KalkulatorPph21)->hitungSetahun(
+            (float) $baris->sum('bruto'),
+            (string) $terakhir->status_ptkp,
+            (float) $baris->sum('iuran_pensiun'),
+            (bool) $terakhir->npwp,
+        );
+
+        $sudah = round((float) $baris->sum('pph21'), 2);
+
+        return [
+            'bulan' => $baris->count(),
+            'bruto_setahun' => round((float) $baris->sum('bruto'), 2),
+            'sudah_dipotong' => $sudah,
+            'pph21_setahun' => $tahunan['pph21_setahun'],
+            'selisih' => round($tahunan['pph21_setahun'] - $sudah, 2),
+        ];
+    }
+
+    /**
      * Pencatat absensi: `masuk` untuk jam masuk, `keluar` untuk jam keluar.
      *
      * @param  'masuk'|'keluar'  $jenis

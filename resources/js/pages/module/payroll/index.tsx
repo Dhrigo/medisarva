@@ -38,6 +38,7 @@ type PageProps = {
     };
     periodes?: { id: number; periode: string }[];
     jabatans?: { id: number; nama: string }[];
+    pegawais?: { id: number; name: string }[];
     flash?: { success?: string; error?: string };
 } & Record<string, unknown>;
 
@@ -46,6 +47,7 @@ export default function Page() {
     const daftar = props.daftar ?? { data: [], links: [] };
     const periodes = props.periodes ?? [];
     const jabatans = props.jabatans ?? [];
+    const pegawais = props.pegawais ?? [];
     const flash = props.flash;
 
     const [bukaForm, setBukaForm] = useState(false);
@@ -59,6 +61,8 @@ export default function Page() {
     const [iuranPensiun, setIuranPensiun] = useState('0');
     const [npwp, setNpwp] = useState(true);
     const [sedang, setSedang] = useState(false);
+    const [rekonsiliasiUser, setRekonsiliasiUser] = useState<string>('');
+    const [rekonsiliasiTahun, setRekonsiliasiTahun] = useState<string>(String(new Date().getFullYear()));
 
     const simpan = () => {
         setSedang(true);
@@ -89,6 +93,54 @@ export default function Page() {
                         <CardContent className="p-3 text-sm text-emerald-600 dark:text-emerald-400">{flash.success}</CardContent>
                     </Card>
                 )}
+                {flash?.error && (
+                    <Card className="border-red-500/30 bg-red-500/10">
+                        <CardContent className="p-3 text-sm text-red-600 dark:text-red-400">{flash.error}</CardContent>
+                    </Card>
+                )}
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Rekonsiliasi PPh 21 Tahunan</CardTitle>
+                        <CardDescription>
+                            PPh setahun (progresif) dikurangi total TER yang sudah dipotong — positif berarti kurang bayar Desember.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap items-end gap-2">
+                        <div className="flex flex-col gap-1">
+                            <Label htmlFor="rekonsiliasi-user">Pegawai</Label>
+                            <select
+                                id="rekonsiliasi-user"
+                                value={rekonsiliasiUser}
+                                onChange={(e) => setRekonsiliasiUser(e.target.value)}
+                                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                            >
+                                <option value="">Pilih pegawai</option>
+                                {pegawais.map((p) => (
+                                    <option key={p.id} value={p.id}>{p.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <Label htmlFor="rekonsiliasi-tahun">Tahun</Label>
+                            <Input
+                                id="rekonsiliasi-tahun"
+                                value={rekonsiliasiTahun}
+                                onChange={(e) => setRekonsiliasiTahun(e.target.value)}
+                                className="w-28"
+                            />
+                        </div>
+                        <Button
+                            disabled={!rekonsiliasiUser}
+                            onClick={() => router.post('/sdm/payroll/rekonsiliasi', {
+                                user_id: Number(rekonsiliasiUser),
+                                tahun: Number(rekonsiliasiTahun),
+                            }, { preserveState: true })}
+                        >
+                            Hitung
+                        </Button>
+                    </CardContent>
+                </Card>
 
                 <Card>
                     <CardHeader>

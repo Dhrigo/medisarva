@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
+use RuntimeException;
 
 class Payroll_Controller extends Controller
 {
@@ -35,6 +36,7 @@ class Payroll_Controller extends Controller
                 ->paginate(25),
             'periodes' => Periode::query()->orderByDesc('periode')->get(['id', 'periode']),
             'jabatans' => JabatanSdm::query()->orderBy('nama')->get(['id', 'nama']),
+            'pegawais' => User::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -72,6 +74,37 @@ class Payroll_Controller extends Controller
         );
 
         return redirect()->back();
+    }
+
+    /**
+     * Rekonsiliasi PPh 21 setahun satu pegawai; hasilnya disampaikan lewat
+     * pesan sukses agar terbaca pada kartu notifikasi halaman payroll.
+     */
+    public function rekonsiliasi(Request $request): RedirectResponse
+    {
+        Gate::authorize('sdm.payroll');
+
+        $data = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+            'tahun' => ['required', 'integer', 'min:2000', 'max:2100'],
+        ]);
+
+        try {
+            $hasil = $this->layanan->rekonsiliasi(
+                User::query()->findOrFail($data['user_id']),
+                (int) $data['tahun'],
+            );
+        } catch (RuntimeException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        $rupiah = static fn (float $angka): string => number_format($angka, 0, ',', '.');
+
+        return redirect()->back()->with(
+            'success',
+            "Rekonsiliasi {$data['tahun']} ({$hasil['bulan']} bulan): PPh setahun Rp{$rupiah($hasil['pph21_setahun'])}, "
+            ."sudah dipotong Rp{$rupiah($hasil['sudah_dipotong'])}, selisih Rp{$rupiah($hasil['selisih'])}."
+        );
     }
 
     /**

@@ -35,6 +35,8 @@ final class KalkulatorPph21
 
     private const BIAYA_JABATAN_MAKS_BULAN = 500000;
 
+    private const BIAYA_JABATAN_MAKS_TAHUN = 6000000;
+
     /**
      * Tarif progresif Pasal 17: [batas_atas_lapisan, tarif].
      *
@@ -154,6 +156,43 @@ final class KalkulatorPph21
         }
 
         return $pajak;
+    }
+
+    /**
+     * Hitung PPh 21 setahun dari total bruto + iuran setahun (rekonsiliasi
+     * masa pajak terakhir): biaya jabatan 5% maks Rp6 juta, kurangi PTKP,
+     * tarif progresif Pasal 17. Tanpa NPWP +20%.
+     *
+     * @return array{ptkp: int, biaya_jabatan: float, pkp: int, pph21_setahun: float}
+     */
+    public function hitungSetahun(float $brutoSetahun, string $statusPtkp, float $iuranSetahun = 0.0, bool $npwp = true): array
+    {
+        if (! isset(self::PTKP[$statusPtkp])) {
+            throw new RuntimeException("Status PTKP {$statusPtkp} tidak dikenal.");
+        }
+
+        if ($brutoSetahun < 0 || $iuranSetahun < 0) {
+            throw new RuntimeException('Bruto dan iuran setahun tidak boleh negatif.');
+        }
+
+        $biayaJabatan = min($brutoSetahun * self::BIAYA_JABATAN_PERSEN, self::BIAYA_JABATAN_MAKS_TAHUN);
+        $neto = max(0.0, $brutoSetahun - $biayaJabatan - $iuranSetahun);
+
+        $pkp = (int) (floor(($neto - self::PTKP[$statusPtkp]) / 1000) * 1000);
+        $pkp = max(0, $pkp);
+
+        $pajak = $this->progresif($pkp);
+
+        if (! $npwp && $pajak > 0) {
+            $pajak *= 1.2;
+        }
+
+        return [
+            'ptkp' => self::PTKP[$statusPtkp],
+            'biaya_jabatan' => round($biayaJabatan, 2),
+            'pkp' => $pkp,
+            'pph21_setahun' => round($pajak, 2),
+        ];
     }
 
     /**
