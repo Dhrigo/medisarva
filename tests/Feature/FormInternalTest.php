@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Module\Aset\Aset;
+use App\Models\Module\Master\Data\Manajemen\Posker;
+use App\Models\Module\Payroll\Periode;
+use App\Models\Module\SDM\Staff;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+/**
+ * Uji HTTP form internal: entry payroll lewat halaman (bukan service
+ * langsung) serta entry, pindah, dan opname aset.
+ */
+final class FormInternalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * @param  list<string>  $izin
+     */
+    private function buatPengguna(array $izin): User
+    {
+        foreach ($izin as $nama) {
+            Permission::firstOrCreate(['name' => $nama, 'guard_name' => 'web']);
+        }
+
+        $user = User::factory()->create();
+
+        $role = Role::create(['name' => 'Internal-'.uniqid(), 'guard_name' => 'web']);
+        $role->syncPermissions($izin);
+
+        $posker = Posker::create(['nama' => 'posker-internal-'.uniqid()]);
+        $posker->roles()->sync([$role->id]);
+
+        Staff::create([
+            'users' => $user->id,
+            'nama' => $user->name,
+            'nik' => (string) $user->id.str_pad('0', 10, '0', STR_PAD_LEFT),
+            'npwp' => '-',
+            'tgl_masuk' => now()->subYear()->toDateString(),
+            'kewarganegaraan' => 'WNI',
+            'status_pegawaian' => $posker->id,
+        ]);
+
+        return $user->fresh();
+    }
+
+    public function test_entry_payroll_lewat_http_menyimpan_pph_ter(): void
+    {
+        $pengguna = $this->buatPengguna(['sdm.view', 'sdm.payroll']);
+        $periode = Periode::create(['periode' => '2026-10-01']);
+        $pegawai = User::factory()->create();
+
+        $this->actingAs($pengguna)
+            ->post('/sdm/payroll', [
+                'periode_id' => $periode->id,
+                'user_id' => $pegawai->id,
+                'jumlah' => 10000000,
+                'tunjangan' => 0,
+                'potongan' => 0,
+                'status_ptkp' => 'TK/0',
+                'npwp' => true,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('pegajian_gajis', [
+            'periode_id' => $periode->id,
+            'user_id' => $pegawai->id,
+            'bruto' => 10000000,
+            'pph21' => 200000,
+            'metode_pph' => 'ter',
+        ]);
+    }
+
+    public function test_entry_payroll_tanpa_izin_ditolak(): void
+    {
+        $liar = $this->buatPengguna([]);
+        $periode = Periode::create(['periode' => '2026-10-01']);
+
+        $this->actingAs($liar)
+            ->post('/sdm/payroll', [
+                'periode_id' => $periode->id,
+                'user_id' => $liar->id,
+                'jumlah' => 10000000,
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_entry_aset_pindah_dan_opname_lewat_http(): void
+    {
+        $pengguna = $this->buatPengguna(['inventory.view']);
+
+        $this->actingAs($pengguna)
+            ->post('/aset', [
+                'nomor' => 'AST-HTTP-1',
+                'nama' => 'Bedside Monitor',
+                'kategori' => 'alkes',
+                'harga_beli' => 25000000,
+                'lokasi' => 'Gudang',
+                'kondisi' => 'baik',
+            ])
+            ->assertRedirect();
+
+        $aset = Aset::query()->where('nomor', 'AST-HTTP-1')->firstOrFail();
+
+        $this->actingAs($pengguna)
+            ->post("/aset/{$aset->id}/pindah", ['lokasi_baru' => 'IGD'])
+            ->assertRedirect();
+
+        $this->assertSame('IGD', $aset->refresh()->lokasi);
+
+        $this->actingAs($pengguna)
+            ->post("/aset/{$aset->id}/opname", [
+                'fisik_ada' => true,
+                'kondisi' => 'rusak_ringan',
+                'petugas' => 'Petugas Uji',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('rusak_ringan', $aset->refresh()->kondisi);
+        $this->assertDatabaseHas('akun_aset_opnames', [
+            'aset_id' => $aset->id,
+            'kondisi' => 'rusak_ringan',
+        ]);
+    }
+}

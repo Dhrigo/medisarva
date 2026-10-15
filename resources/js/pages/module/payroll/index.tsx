@@ -52,7 +52,7 @@ export default function Page() {
 
     const [bukaForm, setBukaForm] = useState(false);
     const [periodeId, setPeriodeId] = useState<string>(String(periodes[periodes.length - 1]?.id ?? ''));
-    const [userNama, setUserNama] = useState('');
+    const [userId, setUserId] = useState<string>('');
     const [jumlah, setJumlah] = useState('0');
     const [tunjangan, setTunjangan] = useState('0');
     const [potongan, setPotongan] = useState('0');
@@ -65,10 +65,11 @@ export default function Page() {
     const [rekonsiliasiTahun, setRekonsiliasiTahun] = useState<string>(String(new Date().getFullYear()));
 
     const simpan = () => {
+        if (!periodeId || !userId) return;
         setSedang(true);
         router.post('/sdm/payroll', {
-            periode_id: periodeId,
-            user_nama: userNama,
+            periode_id: Number(periodeId),
+            user_id: Number(userId),
             jumlah: Number(jumlah) || 0,
             tunjangan: Number(tunjangan) || 0,
             potongan: Number(potongan) || 0,
@@ -150,6 +151,93 @@ export default function Page() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
+                        <div className="mb-3">
+                            <Button size="sm" variant="outline" onClick={() => setBukaForm(!bukaForm)}>
+                                {bukaForm ? 'Tutup Form' : 'Tambah Penggajian'}
+                            </Button>
+                        </div>
+                        {bukaForm && (
+                            <div className="mb-4 flex flex-wrap items-end gap-2 rounded-md border p-3">
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="gaji-periode">Periode</Label>
+                                    <select
+                                        id="gaji-periode"
+                                        value={periodeId}
+                                        onChange={(e) => setPeriodeId(e.target.value)}
+                                        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                                    >
+                                        <option value="">Pilih periode</option>
+                                        {periodes.map((p) => (
+                                            <option key={p.id} value={p.id}>{p.periode}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="gaji-user">Pegawai</Label>
+                                    <select
+                                        id="gaji-user"
+                                        value={userId}
+                                        onChange={(e) => setUserId(e.target.value)}
+                                        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                                    >
+                                        <option value="">Pilih pegawai</option>
+                                        {pegawais.map((p) => (
+                                            <option key={p.id} value={p.id}>{p.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="gaji-jabatan">Jabatan</Label>
+                                    <select
+                                        id="gaji-jabatan"
+                                        value={jabatanId}
+                                        onChange={(e) => setJabatanId(e.target.value)}
+                                        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                                    >
+                                        <option value="">Tanpa jabatan</option>
+                                        {jabatans.map((j) => (
+                                            <option key={j.id} value={j.id}>{j.nama}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="gaji-jumlah">Jumlah</Label>
+                                    <Input id="gaji-jumlah" value={jumlah} onChange={(e) => setJumlah(e.target.value)} className="w-32" />
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="gaji-tunjangan">Tunjangan</Label>
+                                    <Input id="gaji-tunjangan" value={tunjangan} onChange={(e) => setTunjangan(e.target.value)} className="w-32" />
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="gaji-potongan">Potongan</Label>
+                                    <Input id="gaji-potongan" value={potongan} onChange={(e) => setPotongan(e.target.value)} className="w-32" />
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="gaji-ptkp">PTKP</Label>
+                                    <select
+                                        id="gaji-ptkp"
+                                        value={statusPtkp}
+                                        onChange={(e) => setStatusPtkp(e.target.value)}
+                                        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                                    >
+                                        {['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3'].map((s) => (
+                                            <option key={s} value={s}>{s}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="gaji-iuran">Iuran pensiun</Label>
+                                    <Input id="gaji-iuran" value={iuranPensiun} onChange={(e) => setIuranPensiun(e.target.value)} className="w-32" />
+                                </div>
+                                <label className="flex items-center gap-1 text-sm">
+                                    <input type="checkbox" checked={npwp} onChange={(e) => setNpwp(e.target.checked)} />
+                                    NPWP
+                                </label>
+                                <Button disabled={sedang || !periodeId || !userId} onClick={simpan}>
+                                    {sedang ? 'Menyimpan...' : 'Simpan'}
+                                </Button>
+                            </div>
+                        )}
                         <Table>
                             <TableHeader>
                                 <TableRow>
