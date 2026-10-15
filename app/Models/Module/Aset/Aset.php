@@ -18,6 +18,8 @@ class Aset extends Model
         'dipakai',
         'tanggal_terima',
         'umur_tahun',
+        'lokasi',
+        'kondisi',
     ];
 
     protected function casts(): array
@@ -33,5 +35,10 @@ class Aset extends Model
     public function pindahs(): HasMany
     {
         return $this->hasMany(AsetPindah::class, 'aset_id');
+    }
+
+    public function opnames(): HasMany
+    {
+        return $this->hasMany(AsetOpname::class, 'aset_id');
     }
 }

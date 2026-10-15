@@ -22,7 +22,9 @@ final class LayananPayroll
      * Catat gaji satu pegawai untuk satu periode.
      *
      * Gaji akhir (jumlah + tunjangan - potongan) tidak pernah di bawah nol;
-     * bila potongan melampaui penerimaan, hasilnya dipatok di 0.
+     * bila potongan melampaui penerimaan, hasilnya dipatok di 0. PPh 21
+     * dihitung dari bruto (jumlah + tunjangan) memakai KalkulatorPph21 dan
+     * disimpan terpisah; gaji bersih = gaji akhir - PPh 21.
      */
     public function hitungPegajian(
         Periode $periode,
@@ -31,7 +33,13 @@ final class LayananPayroll
         float $tunjangan = 0.0,
         float $potongan = 0.0,
         ?int $jabatanId = null,
+        string $statusPtkp = 'TK/0',
+        bool $npwp = true,
+        float $iuranPensiun = 0.0,
     ): PegajianGaji {
+        $bruto = $jumlah + $tunjangan;
+        $pajak = (new KalkulatorPph21)->hitungBulanan($bruto, $statusPtkp, $iuranPensiun, $npwp);
+
         return PegajianGaji::updateOrCreate(
             ['nomor' => $this->nomor($periode, $user)],
             [
@@ -41,6 +49,11 @@ final class LayananPayroll
                 'jumlah' => $jumlah,
                 'tunjangan' => $tunjangan,
                 'potongan' => $potongan,
+                'status_ptkp' => $statusPtkp,
+                'npwp' => $npwp,
+                'iuran_pensiun' => $iuranPensiun,
+                'bruto' => $bruto,
+                'pph21' => $pajak['pph21_sebulan'],
             ]
         );
     }

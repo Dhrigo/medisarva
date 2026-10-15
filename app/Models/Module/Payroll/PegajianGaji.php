@@ -19,6 +19,9 @@ class PegajianGaji extends Model
     protected $table = 'pegajian_gajis';
 
     /** @var list<string> */
+    protected $appends = ['jumlah_final', 'jumlah_bersih'];
+
+    /** @var list<string> */
     protected $fillable = [
         'nomor',
         'user_id',
@@ -27,6 +30,11 @@ class PegajianGaji extends Model
         'jumlah',
         'potongan',
         'tunjangan',
+        'status_ptkp',
+        'npwp',
+        'iuran_pensiun',
+        'bruto',
+        'pph21',
         'catatan',
     ];
 
@@ -39,6 +47,10 @@ class PegajianGaji extends Model
             'jumlah' => 'float',
             'potongan' => 'float',
             'tunjangan' => 'float',
+            'npwp' => 'boolean',
+            'iuran_pensiun' => 'float',
+            'bruto' => 'float',
+            'pph21' => 'float',
         ];
     }
 
@@ -48,6 +60,14 @@ class PegajianGaji extends Model
     public function getJumlahFinalAttribute(): float
     {
         return max(0.0, $this->jumlah + $this->tunjangan - $this->potongan);
+    }
+
+    /**
+     * Gaji bersih = gaji akhir - PPh 21, minimal nol.
+     */
+    public function getJumlahBersihAttribute(): float
+    {
+        return max(0.0, $this->jumlah_final - $this->pph21);
     }
 
     public function user(): BelongsTo

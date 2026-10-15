@@ -8,6 +8,7 @@ use App\Models\Module\Payroll\JabatanSdm;
 use App\Models\Module\Payroll\PegajianGaji;
 use App\Models\Module\Payroll\Periode;
 use App\Models\User;
+use App\Services\Payroll\KalkulatorPph21;
 use App\Services\Payroll\LayananPayroll;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,9 @@ class Payroll_Controller extends Controller
             'tunjangan' => ['nullable', 'numeric', 'min:0'],
             'potongan' => ['nullable', 'numeric', 'min:0'],
             'jabatan_id' => ['nullable', 'exists:jabatan_sdms,id'],
+            'status_ptkp' => ['nullable', 'string', 'in:'.implode(',', KalkulatorPph21::statusValid())],
+            'npwp' => ['nullable', 'boolean'],
+            'iuran_pensiun' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $this->layanan->hitungPegajian(
@@ -60,6 +64,9 @@ class Payroll_Controller extends Controller
             tunjangan: (float) ($data['tunjangan'] ?? 0),
             potongan: (float) ($data['potongan'] ?? 0),
             jabatanId: $data['jabatan_id'] ?? null,
+            statusPtkp: $data['status_ptkp'] ?? 'TK/0',
+            npwp: (bool) ($data['npwp'] ?? true),
+            iuranPensiun: (float) ($data['iuran_pensiun'] ?? 0),
         );
 
         return redirect()->back();

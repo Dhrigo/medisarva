@@ -3,8 +3,10 @@
 namespace App\Services\Aset;
 
 use App\Models\Module\Aset\Aset;
+use App\Models\Module\Aset\AsetOpname;
 use App\Models\Module\Aset\AsetPindah;
 use Illuminate\Support\Carbon;
+use RuntimeException;
 
 /**
  * Layanan aset: pencatatan perpindahan lokasi dan hitungan depresiasi.
@@ -15,14 +17,54 @@ use Illuminate\Support\Carbon;
  */
 final class LayananAset
 {
+    /**
+     * Kondisi fisik aset yang diakui.
+     *
+     * @var list<string>
+     */
+    public const KONDISI = ['baik', 'rusak_ringan', 'rusak_berat', 'hilang'];
+
     public function pindah(Aset $aset, string $lokasiBaru, ?string $catatan, ?string $tanggal): AsetPindah
     {
-        return AsetPindah::create([
+        $pindah = AsetPindah::create([
             'aset_id' => $aset->id,
             'lokasi_baru' => $lokasiBaru,
             'tanggal' => $tanggal ?? Carbon::today()->toDateString(),
             'catatan' => $catatan,
         ]);
+
+        $aset->forceFill(['lokasi' => $lokasiBaru])->save();
+
+        return $pindah;
+    }
+
+    /**
+     * Catat opname fisik: kondisi aset diselaraskan dengan temuan; aset
+     * yang fisiknya tidak ada otomatis berkondisi hilang.
+     *
+     * @param  array{tanggal?: ?string, fisik_ada?: bool, kondisi?: ?string, petugas?: ?string, catatan?: ?string}  $data
+     */
+    public function opname(Aset $aset, array $data): AsetOpname
+    {
+        $fisikAda = (bool) ($data['fisik_ada'] ?? true);
+        $kondisi = $fisikAda ? (string) ($data['kondisi'] ?? 'baik') : 'hilang';
+
+        if (! in_array($kondisi, self::KONDISI, true)) {
+            throw new RuntimeException("Kondisi {$kondisi} tidak dikenal.");
+        }
+
+        $opname = AsetOpname::create([
+            'aset_id' => $aset->id,
+            'tanggal' => $data['tanggal'] ?? Carbon::today()->toDateString(),
+            'fisik_ada' => $fisikAda,
+            'kondisi' => $kondisi,
+            'petugas' => $data['petugas'] ?? null,
+            'catatan' => $data['catatan'] ?? null,
+        ]);
+
+        $aset->forceFill(['kondisi' => $kondisi])->save();
+
+        return $opname;
     }
 
     public function nilaiSekarang(Aset $aset, ?int $pindahTahun = null): float

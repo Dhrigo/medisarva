@@ -3,6 +3,7 @@
 namespace App\Services\Anjungan;
 
 use App\Models\Module\Anjungan\Aksi;
+use App\Models\Module\Pasien\Pasien;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -47,6 +48,26 @@ final class LayananAksi
     }
 
     /**
+     * Check-in mandiri memakai nomor RM: pasien harus terdaftar, nama dan
+     * nomor RM diambil dari data pasien sehingga tidak bisa diketik bebas.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function checkin(string $noRm, array $data): Aksi
+    {
+        $pasien = Pasien::query()->where('no_rm', $noRm)->first();
+
+        if ($pasien === null) {
+            throw new RuntimeException('Nomor RM tidak terdaftar.');
+        }
+
+        return $this->daftar(array_merge($data, [
+            'no_rm' => $pasien->no_rm,
+            'nama_pasien' => $pasien->nama,
+        ]));
+    }
+
+    /**
      * Panggil pasien: tandai dipanggil dan catat waktunya.
      */
     public function panggil(Aksi $aksi): Aksi
@@ -83,13 +104,61 @@ final class LayananAksi
     }
 
     /**
-     * Tandai aksi selesai dilayani.
+     * Tandai aksi selesai dilayani; hanya dari status menunggu atau dipanggil.
      */
     public function selesaikan(Aksi $aksi): Aksi
     {
+        if (! in_array($aksi->status, ['menunggu', 'dipanggil'], true)) {
+            throw new RuntimeException('Aksi belum dipanggil.');
+        }
+
         $aksi->forceFill(['status' => 'selesai'])->save();
 
         return $aksi->refresh();
+    }
+
+    /**
+     * Panggil antrean menunggu tertua hari ini, opsional disaring jenis/poli.
+     */
+    public function panggilBerikutnya(?string $jenis = null, ?int $poliId = null): Aksi
+    {
+        $berikutnya = null;
+
+        DB::transaction(function () use ($jenis, $poliId, &$berikutnya): void {
+            $berikutnya = Aksi::query()
+                ->whereDate('tanggal', today())
+                ->where('status', 'menunggu')
+                ->when($jenis !== null, fn ($query) => $query->where('jenis', $jenis))
+                ->when($poliId !== null, fn ($query) => $query->where('poli_id', $poliId))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->first();
+        });
+
+        if ($berikutnya === null) {
+            throw new RuntimeException('Tidak ada antrean menunggu.');
+        }
+
+        return $this->panggil($berikutnya);
+    }
+
+    /**
+     * Posisi antrean (1 = giliran berikutnya) di antara yang menunggu hari
+     * ini pada jenis dan poli yang sama; nol bila sudah tidak menunggu.
+     */
+    public function posisi(Aksi $aksi): int
+    {
+        if ($aksi->status !== 'menunggu') {
+            return 0;
+        }
+
+        return Aksi::query()
+            ->whereDate('tanggal', today())
+            ->where('status', 'menunggu')
+            ->where('jenis', $aksi->jenis)
+            ->where('poli_id', $aksi->poli_id)
+            ->where('id', '<=', $aksi->id)
+            ->count();
     }
 
     /**

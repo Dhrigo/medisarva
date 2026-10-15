@@ -75,9 +75,66 @@ final class Aksi_Controller extends Controller
     {
         Gate::authorize('pasien.view');
 
-        $layanan->selesaikan($aksi);
+        try {
+            $layanan->selesaikan($aksi);
+        } catch (RuntimeException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->back()->with('success', 'Panggilan selesai.');
+    }
+
+    /**
+     * Check-in mandiri: pasien mengetik nomor RM, nama diambil dari data.
+     */
+    public function checkin(Request $request, LayananAksi $layanan): RedirectResponse
+    {
+        Gate::authorize('pasien.view');
+
+        $data = $request->validate([
+            'no_rm' => ['required', 'string', 'max:20'],
+            'jenis' => ['required', 'in:loket,poli,apotek,lab'],
+            'poli_id' => ['nullable', 'exists:polis,id'],
+        ]);
+
+        try {
+            $aksi = $layanan->checkin($data['no_rm'], $data);
+        } catch (RuntimeException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', "Check-in berhasil. Nomor Anda {$aksi->kode_panggil}.");
+    }
+
+    /**
+     * Panggil antrean menunggu tertua, opsional disaring jenis/poli.
+     */
+    public function berikutnya(Request $request, LayananAksi $layanan): RedirectResponse
+    {
+        Gate::authorize('pasien.view');
+
+        $data = $request->validate([
+            'jenis' => ['nullable', 'in:loket,poli,apotek,lab'],
+            'poli_id' => ['nullable', 'exists:polis,id'],
+        ]);
+
+        try {
+            $aksi = $layanan->panggilBerikutnya($data['jenis'] ?? null, $data['poli_id'] ?? null);
+        } catch (RuntimeException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', "Memanggil {$aksi->kode_panggil}.");
+    }
+
+    /**
+     * Posisi antrean satu aksi pada jenis dan poli yang sama.
+     */
+    public function posisi(Aksi $aksi, LayananAksi $layanan): RedirectResponse
+    {
+        Gate::authorize('pasien.view');
+
+        return redirect()->back()->with('success', "Posisi antrean: {$layanan->posisi($aksi)}.");
     }
 
     public function settingsUpdate(Request $request): RedirectResponse

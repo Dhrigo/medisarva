@@ -55,6 +55,7 @@ final class AsetGiziTest extends TestCase
 
         $this->assertSame('Ruang Rawat Barat', $pindah->lokasi_baru);
         $this->assertTrue($aset->pindahs()->whereKey($pindah->id)->exists());
+        $this->assertSame('Ruang Rawat Barat', $aset->refresh()->lokasi);
     }
 
     public function test_nilai_sekarang_depresiasi_umur_lima_tahun(): void
@@ -64,6 +65,49 @@ final class AsetGiziTest extends TestCase
         $nilai = app(LayananAset::class)->nilaiSekarang($aset);
 
         $this->assertSame(75000.0, $nilai);
+    }
+
+    public function test_opname_menyelaraskan_kondisi_aset(): void
+    {
+        $aset = $this->buatAset();
+
+        $opname = app(LayananAset::class)->opname($aset, [
+            'tanggal' => '2026-10-15',
+            'fisik_ada' => true,
+            'kondisi' => 'rusak_ringan',
+            'petugas' => 'Petugas Gudang',
+        ]);
+
+        $this->assertDatabaseHas('akun_aset_opnames', [
+            'aset_id' => $aset->id,
+            'kondisi' => 'rusak_ringan',
+            'petugas' => 'Petugas Gudang',
+        ]);
+        $this->assertSame('rusak_ringan', $aset->refresh()->kondisi);
+        $this->assertTrue($aset->opnames()->whereKey($opname->id)->exists());
+    }
+
+    public function test_opname_fisik_tidak_ada_menjadi_hilang(): void
+    {
+        $aset = $this->buatAset();
+
+        app(LayananAset::class)->opname($aset, ['fisik_ada' => false]);
+
+        $this->assertSame('hilang', $aset->refresh()->kondisi);
+        $this->assertDatabaseHas('akun_aset_opnames', [
+            'aset_id' => $aset->id,
+            'fisik_ada' => false,
+            'kondisi' => 'hilang',
+        ]);
+    }
+
+    public function test_opname_kondisi_tak_dikenal_ditolak(): void
+    {
+        $aset = $this->buatAset();
+
+        $this->expectException(\RuntimeException::class);
+
+        app(LayananAset::class)->opname($aset, ['kondisi' => 'lenyap']);
     }
 
     public function test_pesan_gizi_menu_dipilih_otomatis_dari_hari_tanggal_pesan(): void

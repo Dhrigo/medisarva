@@ -1,8 +1,10 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 
@@ -30,8 +32,23 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function Page() {
     const { daftar, polis } = usePage<PageProps>().props;
     const baris = daftar?.data ?? [];
+    const [noRm, setNoRm] = useState('');
+    const [jenisCheckin, setJenisCheckin] = useState('loket');
 
     const aksi = (id: number, url: string) => router.post(url, {}, {
+        preserveState: true,
+        onFinish: () => router.visit('/anjungan', { preserveState: true }),
+    });
+
+    const checkin = () => {
+        if (!noRm.trim()) return;
+        router.post('/anjungan/checkin', { no_rm: noRm.trim(), jenis: jenisCheckin }, {
+            preserveState: true,
+            onFinish: () => router.visit('/anjungan', { preserveState: true }),
+        });
+    };
+
+    const panggilBerikutnya = () => router.post('/anjungan/berikutnya', {}, {
         preserveState: true,
         onFinish: () => router.visit('/anjungan', { preserveState: true }),
     });
@@ -40,6 +57,42 @@ export default function Page() {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Anjungan Mandiri" />
             <div className="flex h-full min-0 flex-1 flex-col gap-4 p-4">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Check-in Mandiri</CardTitle>
+                        <CardDescription>
+                            Pasien mengetik nomor RM — nama diambil dari data pasien, lalu nomor antrean diterbitkan.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap items-end gap-2">
+                        <div className="flex flex-col gap-1">
+                            <label className="text-xs text-muted-foreground" htmlFor="anjungan-no-rm">Nomor RM</label>
+                            <Input
+                                id="anjungan-no-rm"
+                                value={noRm}
+                                onChange={(e) => setNoRm(e.target.value)}
+                                placeholder="cth. 000123"
+                                className="w-48"
+                            />
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <label className="text-xs text-muted-foreground" htmlFor="anjungan-jenis">Tujuan</label>
+                            <select
+                                id="anjungan-jenis"
+                                value={jenisCheckin}
+                                onChange={(e) => setJenisCheckin(e.target.value)}
+                                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                            >
+                                <option value="loket">Loket</option>
+                                <option value="poli">Poli</option>
+                                <option value="apotek">Apotek</option>
+                                <option value="lab">Lab</option>
+                            </select>
+                        </div>
+                        <Button onClick={checkin}>Check-in</Button>
+                        <Button variant="outline" onClick={panggilBerikutnya}>Panggil Berikutnya</Button>
+                    </CardContent>
+                </Card>
                 <Card>
                     <CardHeader>
                         <CardTitle>Anjungan Mandiri (Kios Antrean)</CardTitle>

@@ -198,6 +198,9 @@ Route::middleware(['auth'])->group(function () {
     // Anjungan mandiri (kios antrean).
     Route::get('/anjungan', [Aksi_Controller::class, 'index'])->name('anjungan.index');
     Route::post('/anjungan', [Aksi_Controller::class, 'store'])->name('anjungan.store');
+    Route::post('/anjungan/checkin', [Aksi_Controller::class, 'checkin'])->name('anjungan.checkin');
+    Route::post('/anjungan/berikutnya', [Aksi_Controller::class, 'berikutnya'])->name('anjungan.berikutnya');
+    Route::get('/anjungan/{aksi}/posisi', [Aksi_Controller::class, 'posisi'])->name('anjungan.posisi');
     Route::post('/anjungan/{aksi}/panggil', [Aksi_Controller::class, 'panggil'])->name('anjungan.panggil');
     Route::post('/anjungan/{aksi}/batal', [Aksi_Controller::class, 'batal'])->name('anjungan.batal');
     Route::post('/anjungan/{aksi}/selesai', [Aksi_Controller::class, 'selesai'])->name('anjungan.selesai');
@@ -207,6 +210,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/aset', [Aset_Controller::class, 'index'])->name('aset.index');
     Route::post('/aset', [Aset_Controller::class, 'store'])->name('aset.store');
     Route::post('/aset/{aset}/pindah', [Aset_Controller::class, 'pindah'])->name('aset.pindah');
+    Route::post('/aset/{aset}/opname', [Aset_Controller::class, 'opname'])->name('aset.opname');
 
     Route::get('/gizi', [Pesan_Controller::class, 'index'])->name('gizi.index');
     Route::post('/gizi', [Pesan_Controller::class, 'store'])->name('gizi.store');

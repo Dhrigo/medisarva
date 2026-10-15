@@ -23,6 +23,9 @@ interface DaftarGaji {
     jumlah?: number;
     tunjangan?: number;
     potongan?: number;
+    pph21?: number;
+    jumlah_bersih?: number;
+    status_ptkp?: string;
     [key: string]: unknown;
 }
 
@@ -52,6 +55,9 @@ export default function Page() {
     const [tunjangan, setTunjangan] = useState('0');
     const [potongan, setPotongan] = useState('0');
     const [jabatanId, setJabatanId] = useState<string>('');
+    const [statusPtkp, setStatusPtkp] = useState<string>('TK/0');
+    const [iuranPensiun, setIuranPensiun] = useState('0');
+    const [npwp, setNpwp] = useState(true);
     const [sedang, setSedang] = useState(false);
 
     const simpan = () => {
@@ -63,6 +69,9 @@ export default function Page() {
             tunjangan: Number(tunjangan) || 0,
             potongan: Number(potongan) || 0,
             jabatan_id: jabatanId || null,
+            status_ptkp: statusPtkp,
+            iuran_pensiun: Number(iuranPensiun) || 0,
+            npwp,
         }, {
             onFinish: () => {
                 setSedang(false);
@@ -98,7 +107,9 @@ export default function Page() {
                                     <TableHead className="text-right">Jumlah</TableHead>
                                     <TableHead className="text-right">Tunjangan</TableHead>
                                     <TableHead className="text-right">Potongan</TableHead>
+                                    <TableHead className="text-right">PPh 21</TableHead>
                                     <TableHead className="text-right">Total</TableHead>
+                                    <TableHead className="text-right">Bersih</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -111,14 +122,18 @@ export default function Page() {
                                             <TableCell className="text-right">{Number(d.jumlah).toLocaleString('id-ID')}</TableCell>
                                             <TableCell className="text-right">{Number(d.tunjangan).toLocaleString('id-ID')}</TableCell>
                                             <TableCell className="text-right">{Number(d.potongan).toLocaleString('id-ID')}</TableCell>
+                                            <TableCell className="text-right">{Number(d.pph21 ?? 0).toLocaleString('id-ID')}</TableCell>
                                             <TableCell className="text-right font-semibold">
                                                 {(Number(d.jumlah) + Number(d.tunjangan) - Number(d.potongan)).toLocaleString('id-ID')}
+                                            </TableCell>
+                                            <TableCell className="text-right font-semibold">
+                                                {Number(d.jumlah_bersih ?? 0).toLocaleString('id-ID')}
                                             </TableCell>
                                         </TableRow>
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={7} className="text-center text-muted-foreground">
+                                        <TableCell colSpan={8} className="text-center text-muted-foreground">
                                             Belum ada penggajian pada periode terpilih.
                                         </TableCell>
                                     </TableRow>

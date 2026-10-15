@@ -6,10 +6,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 type PageProps = {
     daftar?: {
-        data: { id: number; nomor: string; nama: string; kategori: string; harga_beli: number; umur_tahun: number | null; dipakai: boolean }[];
+        data: { id: number; nomor: string; nama: string; kategori: string; harga_beli: number; umur_tahun: number | null; dipakai: boolean; lokasi?: string | null; kondisi?: string | null }[];
         links?: { url: string | null; label: string; active: boolean }[];
     };
     asetsPindah?: { id: number; lokasi_baru: string; tanggal: string; aset?: { nomor: string; nama: string } }[];
+    opnames?: { id: number; tanggal: string; fisik_ada: boolean; kondisi: string; petugas?: string | null; aset?: { nomor: string; nama: string } }[];
 } & Record<string, unknown>;
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -18,7 +19,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Page() {
-    const { daftar, asetsPindah } = usePage<PageProps>().props;
+    const { daftar, asetsPindah, opnames } = usePage<PageProps>().props;
     const baris = daftar?.data ?? [];
 
     return (
@@ -40,6 +41,8 @@ export default function Page() {
                                     <TableHead>Nomor</TableHead>
                                     <TableHead>Nama</TableHead>
                                     <TableHead>Kategori</TableHead>
+                                    <TableHead>Lokasi</TableHead>
+                                    <TableHead>Kondisi</TableHead>
                                     <TableHead className="text-right">Harga beli</TableHead>
                                     <TableHead className="text-center">Umur</TableHead>
                                 </TableRow>
@@ -50,13 +53,53 @@ export default function Page() {
                                         <TableCell>{a.nomor}</TableCell>
                                         <TableCell>{a.nama}</TableCell>
                                         <TableCell>{a.kategori}</TableCell>
+                                        <TableCell>{a.lokasi ?? '-'}</TableCell>
+                                        <TableCell>{a.kondisi ?? 'baik'}</TableCell>
                                         <TableCell className="text-right">{Number(a.harga_beli).toLocaleString('id-ID')}</TableCell>
                                         <TableCell className="text-center">{a.umur_tahun ?? '-'}</TableCell>
                                     </TableRow>
                                 )) : (
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-center text-muted-foreground">
+                                        <TableCell colSpan={7} className="text-center text-muted-foreground">
                                             Belum ada aset terdaftar.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Opname Fisik Terakhir</CardTitle>
+                        <CardDescription>
+                            Hasil pencocokan fisik aset{opnames?.length ? ` — ${opnames.length} terakhir` : ''}.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Aset</TableHead>
+                                    <TableHead>Tanggal</TableHead>
+                                    <TableHead className="text-center">Fisik ada</TableHead>
+                                    <TableHead>Kondisi</TableHead>
+                                    <TableHead>Petugas</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {opnames?.length ? opnames.map((o) => (
+                                    <TableRow key={o.id}>
+                                        <TableCell>{o.aset ? `${o.aset.nomor} — ${o.aset.nama}` : '-'}</TableCell>
+                                        <TableCell>{o.tanggal}</TableCell>
+                                        <TableCell className="text-center">{o.fisik_ada ? 'Ya' : 'Tidak'}</TableCell>
+                                        <TableCell>{o.kondisi}</TableCell>
+                                        <TableCell>{o.petugas ?? '-'}</TableCell>
+                                    </TableRow>
+                                )) : (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="text-center text-muted-foreground">
+                                            Belum ada opname tercatat.
                                         </TableCell>
                                     </TableRow>
                                 )}
